@@ -1,0 +1,79 @@
+{
+  "api": {
+    "provider": "dashscope",
+    "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "api_key_env": "DASHSCOPE_API_KEY",
+    "concurrency_limit": 5,
+    "max_retries": 3,
+    "request_timeout_sec": 120
+  },
+  "models": {
+    "llm": "qwen3.6-plus",
+    "embedding": "text-embedding-v4"
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8000,
+    "title": "MUN AI Grader & Allocator API",
+    "version": "3.1.0",
+    "max_upload_size_mb": 100
+  },
+  "batch": {
+    "default_papers_dir": "data/inputs",
+    "default_output_dir": "outputs/batch_results",
+    "default_output_file": "outputs/batch_results/batch_results.json",
+    "max_workers": 4,
+    "preference_keys": ["第一志愿", "第二志愿", "第三志愿"],
+    "fallback_country": "UNKNOWN",
+    "default_seat_count": 2,
+    "default_question_id": "Q1"
+  },
+  "paths": {
+    "structured_answers": "config/structured_answers.json",
+    "legacy_answers_md": "src/legacy/标准答案.md",
+    "seats": "config/seats.json",
+    "seat_aliases": "config/seat_aliases.json"
+  },
+  "scoring": {
+    "score_floor": 45.0,
+    "score_ceiling": 98.0,
+    "discourse_weight": 0.15,
+    "extraction": {
+      "temperature": 0.1,
+      "seed": 42,
+      "max_retries": 2
+    },
+    "feedback": {
+      "llm_temperature": 0.3,
+      "max_tokens": 150,
+      "max_chars": 80
+    }
+  },
+  "allocation": {
+    "grade_rank": {
+      "初一": 1, "初二": 2, "初三": 3,
+      "高一": 4, "高二": 5, "高三": 6,
+      "大一": 7, "大二": 8, "大三": 9, "大四": 10
+    },
+    "mixed_gender_grade_threshold": 4,
+    "default_grade_rank": 3,
+    "resolve_seat_name_threshold": 0.7
+  },
+  "submission": {
+    "max_bytes": 5242880,
+    "reviewer_mapping": {
+      "Q1": "default_reviewer"
+    }
+  },
+  "auth": {
+    "jwt_algorithm": "HS256",
+    "jwt_expire_minutes": 480,
+    "default_admin_user": "admin",
+    "default_admin_password": "admin123"
+  },
+  "cache": {
+    "similarity_threshold": 0.96,
+    "faiss_index_path": "data/cache/faiss.index",
+    "entries_path": "data/cache/entries.json"
+  }
+}

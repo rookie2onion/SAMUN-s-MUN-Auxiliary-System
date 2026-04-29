@@ -1,0 +1,392 @@
+{
+  "meta": {
+    "conference": "2026 Venezuela Emergency Session",
+    "version": "2.0",
+    "questions": ["Q1"]
+  },
+  "universal_scoring_points": [
+    {
+      "point_id": "U-1",
+      "description": "阐述《联合国宪章》第二条第四款关于禁止使用武力的规定",
+      "base_weight": 1.0,
+      "is_veto": false,
+      "rubric_note": "核心法理基石"
+    },
+    {
+      "point_id": "U-2",
+      "description": "论述保护责任(R2P)的适用条件与主权豁免要求",
+      "base_weight": 1.0,
+      "is_veto": false,
+      "rubric_note": "需区分R2P的实施要件与滥用风险"
+    },
+    {
+      "point_id": "U-3",
+      "description": "识别美国行动的法律依据瑕疵",
+      "base_weight": 0.8,
+      "is_veto": false,
+      "rubric_note": "背景文件明确指出这一点"
+    }
+  ],
+  "answers": [
+    {
+      "country_seat_id": "United States",
+      "question_id": "Q1",
+      "stance_summary": "以民主治理和人道保护为核心，援引第二条第四款，强调基于规则的国际秩序",
+      "scoring_points": [
+        {
+          "point_id": "US-1",
+          "description": "强调委内瑞拉政府合法性缺失(2024选举争议/独裁转向/政治犯)",
+          "base_weight": 1.0,
+          "is_veto": false
+        },
+        {
+          "point_id": "US-2",
+          "description": "援引R2P作为行动依据(针对性打击/最小化附带伤害/承担国际责任)",
+          "base_weight": 1.0,
+          "is_veto": false
+        },
+        {
+          "point_id": "US-3",
+          "description": "使用基于规则的国际秩序(Rules-based Order)论述",
+          "base_weight": 0.8,
+          "is_veto": false
+        }
+      ],
+      "nli_reference_text": "美国认为，马杜罗政权通过选举操纵和系统性压迫已丧失合法性。在国际社会无法通过和平手段恢复民主时，美国的精准打击行动在极端人道危机下面获得正当性，并严格遵循基于规则的国际秩序。",
+      "suggested_vocabulary": ["Rules-based order", "democracy", "human rights", "R2P", "indispensable action"]
+    },
+    {
+      "country_seat_id": "Russian Federation",
+      "question_id": "Q1",
+      "stance_summary": "强烈谴责，捍卫第二条第四款，将美国行动定性为非法侵略",
+      "scoring_points": [
+        {
+          "point_id": "RU-1",
+          "description": "捍卫主权原则，定义斩首行动为对委内瑞拉主权和领土完整的粗暴践踏",
+          "base_weight": 1.0,
+          "is_veto": false
+        },
+        {
+          "point_id": "RU-2",
+          "description": "驳斥R2P滥用的危险性，揭露霸权方以人道之名行地缘遏制之实",
+          "base_weight": 1.0,
+          "is_veto": false
+        }
+      ],
+      "nli_reference_text": "俄罗斯联邦认为美国未经安理会授权使用武力是对《联合国宪章》第二条第四款的公然违反。美国所谓的'人道主义干预'是对国际法基本原则的系统性破坏，其真实目的是地缘政治扩张和资源掠夺。",
+      "suggested_vocabulary": ["主权不可侵犯", "不干涉内政", "霸权主义", "双重标准", "新殖民主义"]
+    },
+    {
+      "country_seat_id": "China",
+      "question_id": "Q1",
+      "stance_summary": "强烈谴责，主张和平解决争端，反对外部武力干涉",
+      "scoring_points": [
+        {
+          "point_id": "CN-1",
+          "description": "援引宪章第二条第四款与和平解决争端原则",
+          "base_weight": 1.0,
+          "is_veto": false
+        },
+        {
+          "point_id": "CN-2",
+          "description": "批判单边主义和选择性适用国际法",
+          "base_weight": 1.0,
+          "is_veto": false
+        },
+        {
+          "point_id": "CN-3",
+          "description": "主张通过联合国框架内政治对话解决委内瑞拉危机",
+          "base_weight": 0.8,
+          "is_veto": false
+        }
+      ],
+      "nli_reference_text": "中国坚定维护以联合国宪章为核心的国际法和国际关系准则。美国未经安理会授权的单边武力行动严重违反《联合国宪章》第二条第四款，构成对委内瑞拉主权的公然侵犯。国际社会应坚持政治对话，反对外部干涉。",
+      "suggested_vocabulary": ["和平共处五项原则", "不干涉内政", "单边主义", "政治对话", "联合国框架"]
+    },
+    {
+      "country_seat_id": "France",
+      "question_id": "Q1",
+      "stance_summary": "左右权衡，对行动合法性有保留但承认人道危机严峻",
+      "scoring_points": [
+        {
+          "point_id": "FR-1",
+          "description": "承认委内瑞拉人道危机严重，但质疑单边行动的合法性",
+          "base_weight": 1.0,
+          "is_veto": false
+        },
+        {
+          "point_id": "FR-2",
+          "description": "呼吁回归联合国框架，倡导安理会授权下的集体行动",
+          "base_weight": 0.8,
+          "is_veto": false
+        }
+      ],
+      "nli_reference_text": "法国对委内瑞拉人道局势深表关切，但认为任何军事行动都应经过联合国安理会授权。单边行动破坏了多边主义，削弱了国际法的公信力。法国呼吁在安理会框架下寻求解决方案。",
+      "suggested_vocabulary": ["多边主义", "安理会授权", "人道危机", "集体行动", "国际法公信力"]
+    },
+    {
+      "country_seat_id": "United Kingdom",
+      "question_id": "Q1",
+      "stance_summary": "坚定支持美国行动，援引民主价值和人道保护",
+      "scoring_points": [
+        {
+          "point_id": "UK-1",
+          "description": "论述马杜罗政权丧失民主合法性的证据",
+          "base_weight": 1.0,
+          "is_veto": false
+        },
+        {
+          "point_id": "UK-2",
+          "description": "论证R2P在极端案例中的适用性",
+          "base_weight": 0.8,
+          "is_veto": false
+        }
+      ],
+      "nli_reference_text": "英国认为马杜罗政权已构成对本国人民的系统性迫害。当外交手段穷尽且大规模暴行迫在眉睫时，基于保护责任的有限武力使用具备道德和法律正当性。美国的行动是对民主价值观的捍卫。",
+      "suggested_vocabulary": ["democratic legitimacy", "R2P", "moral imperative", "limited intervention"]
+    },
+    {
+      "country_seat_id": "Colombia",
+      "question_id": "Q1",
+      "stance_summary": "高度焦虑，担忧地区稳定，务实导向",
+      "scoring_points": [
+        {
+          "point_id": "CO-1",
+          "description": "表达对边境安全与难民潮的现实担忧",
+          "base_weight": 1.0,
+          "is_veto": false
+        },
+        {
+          "point_id": "CO-2",
+          "description": "呼吁区域对话机制(Lima Group/OAS)发挥主导作用",
+          "base_weight": 0.8,
+          "is_veto": false
+        }
+      ],
+      "nli_reference_text": "哥伦比亚作为委内瑞拉邻国，首要关切是地区稳定与边境安全。我们理解恢复民主的紧迫性，但更关注行动后续的人道与安全后果。拉美区域机制应在危机解决中发挥主导作用。",
+      "suggested_vocabulary": ["regional stability", "border security", "Lima Group", "refugee crisis", "OAS"]
+    },
+    {
+      "country_seat_id": "Panama",
+      "question_id": "Q1",
+      "stance_summary": "担忧区域稳定，倾向中立调解",
+      "scoring_points": [
+        {
+          "point_id": "PA-1",
+          "description": "强调中小国家在国际法保护下的生存利益",
+          "base_weight": 1.0,
+          "is_veto": false
+        },
+        {
+          "point_id": "PA-2",
+          "description": "呼吁尊重区域组织调解努力",
+          "base_weight": 0.8,
+          "is_veto": false
+        }
+      ],
+      "nli_reference_text": "巴拿马强调国际法应平等保护所有国家。我们对军事干预的先例效应深表忧虑，中小国家尤其依赖宪章第二条第四款的保护。区域组织的调解努力应得到充分尊重。",
+      "suggested_vocabulary": ["sovereign equality", "regional mediation", "small states", "legal precedent"]
+    },
+    {
+      "country_seat_id": "Greece",
+      "question_id": "Q1",
+      "stance_summary": "欧盟温和立场，兼顾法理与人道",
+      "scoring_points": [
+        {
+          "point_id": "GR-1",
+          "description": "以欧盟身份平衡主权与人道保护的张力",
+          "base_weight": 1.0,
+          "is_veto": false
+        },
+        {
+          "point_id": "GR-2",
+          "description": "强调安理会改革与国际法渐进发展",
+          "base_weight": 0.8,
+          "is_veto": false
+        }
+      ],
+      "nli_reference_text": "希腊以欧盟成员身份对此表示深切的法理关切。主权原则是国际法的基石，但在大规模暴行面前，国际社会也负有保护责任。关键的问题是：谁来判断？依据什么程序？",
+      "suggested_vocabulary": ["European consensus", "legal evolution", "proportionality", "multilateral oversight"]
+    },
+    {
+      "country_seat_id": "Latvia",
+      "question_id": "Q1",
+      "stance_summary": "坚定支持美国，援引主权包含责任的概念",
+      "scoring_points": [
+        {
+          "point_id": "LV-1",
+          "description": "论述国家主权包含对本国公民的保护责任",
+          "base_weight": 1.0,
+          "is_veto": false
+        },
+        {
+          "point_id": "LV-2",
+          "description": "援引历史上干预失效导致人道灾难的案例",
+          "base_weight": 0.8,
+          "is_veto": false
+        }
+      ],
+      "nli_reference_text": "拉脱维亚认为，主权不是暴政的庇护所。当一国政府系统性地迫害本国公民时，国际社会有道德义务采取行动。历史的教训告诉我们，不作为的代价往往高于干预。",
+      "suggested_vocabulary": ["sovereignty as responsibility", "moral duty", "historical lessons", "human security"]
+    },
+    {
+      "country_seat_id": "Denmark",
+      "question_id": "Q1",
+      "stance_summary": "支持美国立场，强调民主价值和人权保护",
+      "scoring_points": [
+        {
+          "point_id": "DK-1",
+          "description": "将民主保护与人权保障作为国际法的进化解释",
+          "base_weight": 1.0,
+          "is_veto": false
+        },
+        {
+          "point_id": "DK-2",
+          "description": "论述R2P的渐进发展及其在当代国际法中的地位",
+          "base_weight": 0.8,
+          "is_veto": false
+        }
+      ],
+      "nli_reference_text": "丹麦认为国际法不是静态的。R2P代表了国际法从传统主权观念向人类安全保障的进化。当外交手段穷尽时，符合比例原则的有限武力使用是可接受的最后手段。",
+      "suggested_vocabulary": ["human security", "legal evolution", "proportionality", "last resort"]
+    },
+    {
+      "country_seat_id": "Pakistan",
+      "question_id": "Q1",
+      "stance_summary": "高度警惕，捍卫主权平等原则，反对选择性适用国际法",
+      "scoring_points": [
+        {
+          "point_id": "PK-1",
+          "description": "批判选择性适用国际法的双重标准",
+          "base_weight": 1.0,
+          "is_veto": false
+        },
+        {
+          "point_id": "PK-2",
+          "description": "捍卫联合国宪章确立的主权平等原则",
+          "base_weight": 1.0,
+          "is_veto": false
+        },
+        {
+          "point_id": "PK-3",
+          "description": "质疑R2P被用作强权政治的遮羞布",
+          "base_weight": 0.8,
+          "is_veto": false
+        }
+      ],
+      "nli_reference_text": "巴基斯坦对国际法被选择性适用深表忧虑。强国不能根据自己的利益来决定哪些国家的主权值得尊重。R2P不应成为干涉他国内政的借口。所有国家主权应平等受国际法保护。",
+      "suggested_vocabulary": ["sovereign equality", "double standards", "non-interference", "R2P abuse"]
+    },
+    {
+      "country_seat_id": "Somalia",
+      "question_id": "Q1",
+      "stance_summary": "谨慎中立，担忧干预先例对弱国的后果",
+      "scoring_points": [
+        {
+          "point_id": "SO-1",
+          "description": "以本国经历论述外部干预的复杂后果",
+          "base_weight": 1.0,
+          "is_veto": false
+        },
+        {
+          "point_id": "SO-2",
+          "description": "呼吁加强非洲联盟等区域组织的作用",
+          "base_weight": 0.8,
+          "is_veto": false
+        }
+      ],
+      "nli_reference_text": "索马里深知外部干预可能带来长期不稳定。我们支持以非盟为代表的区域组织在解决地区危机中发挥主导作用。国际干预应始终以受影响人民的利益为首要考量。",
+      "suggested_vocabulary": ["African Union", "regional solutions", "stable recovery", "local ownership"]
+    },
+    {
+      "country_seat_id": "DR Congo",
+      "question_id": "Q1",
+      "stance_summary": "谨慎中立，关注资源型冲突的干预动机",
+      "scoring_points": [
+        {
+          "point_id": "CD-1",
+          "description": "质疑资源丰富国家对干预动机的影响",
+          "base_weight": 1.0,
+          "is_veto": false
+        },
+        {
+          "point_id": "CD-2",
+          "description": "坚持不干涉内政原则",
+          "base_weight": 0.8,
+          "is_veto": false
+        }
+      ],
+      "nli_reference_text": "刚果（金）对资源丰富国家的军事干预动机保持警惕。国际法的核心任务之一就是保护弱国不被强国的地缘经济野心所侵害。不干涉内政原则不应因国家大小而异。",
+      "suggested_vocabulary": ["resource sovereignty", "non-interference", "economic motives", "weak states"]
+    },
+    {
+      "country_seat_id": "Liberia",
+      "question_id": "Q1",
+      "stance_summary": "同情理解人道关切但坚守宪章原则",
+      "scoring_points": [
+        {
+          "point_id": "LB-1",
+          "description": "认可人道主义关切的正当性但反对单边行动",
+          "base_weight": 1.0,
+          "is_veto": false
+        },
+        {
+          "point_id": "LB-2",
+          "description": "呼吁联合国主导下的非洲问题非洲解决",
+          "base_weight": 0.8,
+          "is_veto": false
+        }
+      ],
+      "nli_reference_text": "利比里亚理解人道主义关切，但解决方式必须符合联合国宪章。我们经历过内战与国际干预，深知外部力量若缺乏广泛共识将留下严重后遗症。应让区域机制和联合国发挥主导作用。",
+      "suggested_vocabulary": ["UN Charter supremacy", "African agency", "consensus-building", "post-conflict recovery"]
+    },
+    {
+      "country_seat_id": "Bahrain",
+      "question_id": "Q1",
+      "stance_summary": "谨慎审慎，避开强权冲突，聚焦程序正义",
+      "scoring_points": [
+        {
+          "point_id": "BH-1",
+          "description": "强调安理会程序的不可或缺性",
+          "base_weight": 1.0,
+          "is_veto": false
+        },
+        {
+          "point_id": "BH-2",
+          "description": "回避实质性立场而聚焦程序正义和对话",
+          "base_weight": 0.8,
+          "is_veto": false
+        }
+      ],
+      "nli_reference_text": "巴林认为任何关于使用武力的决定都必须经过联合国安理会。程序正义是国际法的生命线。我们呼吁各方回到联合国框架内，通过和平对话解决分歧。",
+      "suggested_vocabulary": ["Security Council mandate", "procedural justice", "peaceful dialogue", "consensus"]
+    },
+    {
+      "country_seat_id": "Venezuela",
+      "question_id": "Q1",
+      "stance_summary": "绝对谴责，定性为侵略，要求安理会紧急会议",
+      "scoring_points": [
+        {
+          "point_id": "VE-1",
+          "description": "将美国行动定性为赤裸裸的侵略行为",
+          "base_weight": 1.0,
+          "is_veto": false
+        },
+        {
+          "point_id": "VE-2",
+          "description": "援引联合国宪章第二条第四款主张自卫权",
+          "base_weight": 1.0,
+          "is_veto": false
+        },
+        {
+          "point_id": "VE-3",
+          "description": "要求安理会立即召开紧急会议并采取制裁决议",
+          "base_weight": 0.8,
+          "is_veto": false
+        }
+      ],
+      "nli_reference_text": "委内瑞拉玻利瓦尔共和国坚决谴责美国的军事侵略。这是对《联合国宪章》第二条第四款的公然践踏，是对国际和平与安全的严重威胁。委内瑞拉行使《宪章》第五十一条规定的自卫权，并要求安理会立即采取行动制止侵略。",
+      "suggested_vocabulary": ["aggression", "self-defense", "Article 51", "emergency session", "sovereignty violated"]
+    }
+  ]
+}

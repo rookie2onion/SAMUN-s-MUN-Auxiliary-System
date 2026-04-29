@@ -1,0 +1,2100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>春秋模联自动化学测批改及席位分配系统</title>
+<style>
+:root {
+  --bg: #f4f6f9; --surface: #fff; --primary: #1a56db; --primary-light: #e8effc;
+  --danger: #c81e1e; --danger-light: #fdeeee; --success: #057a55; --success-light: #e6f4ed;
+  --warn: #b43403; --warn-light: #fef3e2; --text: #1a1a2e; --text-muted: #6b7280;
+  --border: #e5e7eb; --radius: 10px; --shadow: 0 1px 3px rgba(0,0,0,.06);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+  --side-nav-w: 56px; --side-nav-expand: 200px;
+  --right-panel-w: 180px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);line-height:1.5;min-height:100vh;overflow-x:hidden}
+
+/* ======= LANDING PAGE ======= */
+#landing {
+  position:fixed;inset:0;z-index:1000;
+  background:linear-gradient(135deg,#0f172a 0%,#1e293b 40%,#1a1a2e 100%);
+  display:flex;align-items:center;justify-content:center;
+  transition:opacity .4s,visibility .4s;
+}
+#landing.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.landing-inner{text-align:center;max-width:600px;padding:40px}
+.landing-inner h1{font-size:28px;font-weight:800;color:#fff;margin-bottom:36px;line-height:1.4;letter-spacing:1px}
+.workflow{display:flex;flex-direction:column;gap:12px;position:relative}
+.workflow::before{content:'';position:absolute;left:18px;top:28px;bottom:28px;width:2px;background:rgba(255,255,255,.15)}
+.wf-step{display:flex;align-items:center;gap:16px;padding:12px 24px;border-radius:12px;
+  cursor:pointer;transition:all .2s;position:relative;z-index:1;
+  background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.08)}
+.wf-step:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);transform:translateX(4px)}
+.wf-step .wf-num{width:36px;height:36px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;
+  background:rgba(255,255,255,.1);color:rgba(255,255,255,.6);transition:all .2s}
+.wf-step:hover .wf-num{background:var(--primary);color:#fff}
+.wf-step .wf-label{font-size:15px;font-weight:600;color:rgba(255,255,255,.8)}
+.wf-step .wf-sub{font-size:11px;color:rgba(255,255,255,.4);margin-left:auto}
+#landing .right-minis{position:fixed;right:24px;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;gap:12px;z-index:1001}
+
+/* ======= APP LAYOUT ======= */
+#app-layout{display:flex;min-height:100vh;padding-left:var(--side-nav-w)}
+#app-layout.hidden{display:none}
+
+/* ======= SIDE NAVIGATION ======= */
+#side-nav{position:fixed;left:0;top:0;bottom:0;width:var(--side-nav-w);z-index:50;
+  background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:4px;
+  transition:width .25s ease;overflow:hidden}
+#side-nav:hover{width:var(--side-nav-expand);box-shadow:4px 0 20px rgba(0,0,0,.08)}
+#side-nav .nav-brand{font-size:13px;font-weight:800;color:var(--primary);white-space:nowrap;padding:8px 12px;margin-bottom:12px;text-align:center;width:100%}
+#side-nav .nav-brand .short{display:inline}
+#side-nav .nav-brand .full{display:none}
+#side-nav:hover .nav-brand .short{display:none}
+#side-nav:hover .nav-brand .full{display:inline}
+.nav-step{display:flex;align-items:center;gap:0;width:100%;padding:10px 16px;
+  cursor:pointer;transition:all .15s;border:none;background:none;
+  color:var(--text-muted);font-size:13px;white-space:nowrap;position:relative}
+.nav-step:hover{background:var(--bg);color:var(--text)}
+.nav-step.active{background:var(--primary-light);color:var(--primary);font-weight:600}
+.nav-step .ns-num{width:28px;height:28px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;
+  background:var(--bg);transition:all .15s}
+.nav-step.active .ns-num{background:var(--primary);color:#fff}
+.nav-step .ns-label{opacity:0;transition:opacity .15s;margin-left:12px}
+#side-nav:hover .nav-step .ns-label{opacity:1}
+.nav-step .ns-dot{position:absolute;right:8px;width:8px;height:8px;border-radius:50%;background:var(--success);opacity:0;transition:opacity .2s}
+.nav-step.done .ns-dot{opacity:1}
+
+/* ======= MAIN CONTENT ======= */
+#main-content{flex:1;padding:24px;overflow-y:auto;max-width:calc(100vw - var(--side-nav-w) - var(--right-panel-w) - 40px)}
+.page-content{display:none}
+.page-content.active{display:block}
+
+/* ======= RIGHT PANELS ======= */
+#right-panels{position:fixed;right:12px;top:16px;bottom:16px;width:var(--right-panel-w);
+  display:flex;flex-direction:column;gap:10px;z-index:49}
+.right-mini{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:14px;cursor:pointer;transition:all .15s;text-align:center;flex:1;display:flex;
+  flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.right-mini:hover{border-color:var(--primary);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.right-mini .rmi-icon{font-size:24px}
+.right-mini .rmi-label{font-size:12px;font-weight:600;color:var(--text-muted)}
+.right-mini .rmi-count{font-size:11px;color:var(--primary);font-weight:700}
+.right-mini.log-mini{border-color:var(--border)}
+.right-mini.log-mini .rmi-count.warn{color:var(--warn)}
+.right-mini.log-mini .rmi-count.err{color:var(--danger)}
+
+/* ======= NEXT BUTTON ======= */
+#btn-next{position:fixed;bottom:28px;right:calc(var(--right-panel-w) + 36px);
+  padding:10px 24px;border-radius:24px;font-size:14px;font-weight:700;
+  border:2px solid var(--border);background:var(--surface);color:var(--text-muted);
+  cursor:pointer;transition:all .3s;z-index:45;display:flex;align-items:center;gap:6px}
+#btn-next.ready{background:var(--primary);color:#fff;border-color:var(--primary);
+  animation:nextPulse 2s infinite;cursor:pointer}
+#btn-next.ready:hover{animation:none;transform:scale(1.05)}
+@keyframes nextPulse{0%,100%{box-shadow:0 0 0 0 rgba(26,86,219,.4)}50%{box-shadow:0 0 0 12px rgba(26,86,219,0)}}
+
+/* ======= GRADING PAGE SPLIT ======= */
+.grading-layout{display:grid;grid-template-columns:1fr 2fr;gap:16px;min-height:calc(100vh - 120px)}
+.grading-left,.grading-right{display:flex;flex-direction:column;gap:12px}
+.grading-left .card,.grading-right .card{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.grading-right .card>*:last-child{flex:1;min-height:0}
+#grade-review-content{max-height:55vh;overflow-y:auto;padding-right:8px}
+#grade-progress-panel{display:none}
+
+/* ======= CARDS, FORMS, BUTTONS ======= */
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:14px;border:1px solid var(--border)}
+.card h2{font-size:15px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.card h3{font-size:14px;margin-bottom:10px}
+.badge{font-size:11px;padding:3px 10px;border-radius:12px;font-weight:600}
+.badge-info{background:var(--primary-light);color:var(--primary)}
+.badge-ok{background:var(--success-light);color:var(--success)}
+.badge-warn{background:var(--warn-light);color:var(--warn)}
+.badge-err{background:var(--danger-light);color:var(--danger)}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+.form-group input[type=file],.form-group textarea,.form-group select,.form-group input[type=number],.form-group input[type=text]{width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:var(--font);background:var(--bg);transition:border-color .15s}
+.form-group input:focus,.form-group textarea:focus{border-color:var(--primary);outline:none;background:var(--surface)}
+.form-group textarea{resize:vertical;min-height:90px;font-family:"SF Mono","Fira Code",monospace;font-size:12px}
+.form-inline{display:flex;gap:10px;align-items:end}
+.form-inline .form-group{flex:1;margin-bottom:0}
+.drop-zone{border:2px dashed var(--border);border-radius:var(--radius);padding:24px;text-align:center;cursor:pointer;transition:all .15s;background:var(--bg)}
+.drop-zone:hover,.drop-zone.dragover{border-color:var(--primary);background:var(--primary-light)}
+.drop-zone p{color:var(--text-muted);font-size:13px}
+.drop-zone p strong{color:var(--primary)}
+.file-name{font-size:12px;color:var(--success);margin-top:6px}
+.file-count{font-size:20px;font-weight:800;color:var(--primary);text-align:center;padding:12px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:#1e40af}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+.btn-outline{background:var(--surface);color:var(--primary);border:1.5px solid var(--primary)}
+.btn-outline:hover{background:var(--primary-light)}
+.btn-sm{padding:5px 11px;font-size:11px}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-success{background:var(--success);color:#fff}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.toolbar .sep{width:1px;height:24px;background:var(--border);margin:0 4px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.row{grid-template-columns:1fr}.grading-layout{grid-template-columns:1fr}}
+@media(max-width:768px){
+  #right-panels{display:none}
+  #main-content{max-width:calc(100vw - var(--side-nav-w) - 20px)}
+  #btn-next{right:20px}
+}
+
+/* ======= TABLES ======= */
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:8px 10px;border-bottom:2px solid var(--border);font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;background:var(--bg)}
+td{padding:6px 10px;border-bottom:1px solid var(--border)}
+tr:hover td{background:var(--bg)}
+td input,td select{width:100%;padding:4px 6px;border:1px solid var(--border);border-radius:4px;font-size:12px;font-family:var(--font);background:var(--surface)}
+td input:focus{border-color:var(--primary);outline:none}
+.score-cell{font-weight:700;font-size:14px}.score-high{color:var(--success)}.score-mid{color:var(--warn)}.score-low{color:var(--danger)}
+
+/* ======= LOG VIEWER ======= */
+.log-viewer{background:#1a1a2e;color:#a0ff8c;font-family:"SF Mono","Fira Code",monospace;font-size:11px;padding:14px;border-radius:var(--radius);max-height:350px;overflow-y:auto;white-space:pre-wrap;word-break:break-all;line-height:1.6}
+
+/* ======= PROGRESS BAR ======= */
+.progress-bar{height:6px;background:var(--border);border-radius:3px;margin-top:8px;overflow:hidden}
+.progress-bar .fill{height:100%;background:var(--primary);border-radius:3px;transition:width .3s;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+
+/* ======= TOAST ======= */
+.toast{position:fixed;top:72px;right:24px;z-index:200;padding:12px 20px;border-radius:8px;font-size:13px;font-weight:600;animation:slideIn .3s;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.toast-ok{background:var(--success);color:#fff}
+.toast-err{background:var(--danger);color:#fff}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* ======= SEATS ======= */
+.seats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.seat-tile{display:flex;align-items:center;gap:8px;background:var(--bg);padding:10px 14px;border-radius:8px;border:1.5px solid transparent;transition:all .15s}
+.seat-tile:hover{border-color:var(--border);background:var(--surface)}
+.seat-tile .country-name{flex:1;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat-tile .ctrl{display:flex;align-items:center;gap:4px}
+.seat-tile .ctrl button{width:28px;height:28px;border:1.5px solid var(--border);border-radius:6px;background:var(--surface);cursor:pointer;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;transition:all .12s;color:var(--text);line-height:1}
+.seat-tile .ctrl button:hover{background:var(--primary-light);border-color:var(--primary);color:var(--primary)}
+.seat-tile .ctrl .count{width:38px;text-align:center;font-size:17px;font-weight:700;color:var(--primary)}
+.seat-tile .remove-btn{background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:16px;padding:0 2px;line-height:1;border-radius:4px}
+.seat-tile .remove-btn:hover{color:var(--danger);background:var(--danger-light)}
+
+/* ======= JSON PREVIEW ======= */
+.json-preview{background:#1a1a2e;color:#a0ff8c;font-family:"SF Mono","Fira Code",monospace;font-size:11px;padding:12px;border-radius:8px;max-height:120px;overflow-y:auto;white-space:pre-wrap;word-break:break-all;margin-top:10px}
+
+/* ======= REVIEW ======= */
+.review-card{border:2px solid var(--warn);border-radius:var(--radius);padding:14px;margin-bottom:10px;background:var(--warn-light);font-size:13px}
+.flag-list{list-style:none;padding:0}.flag-list li{padding:3px 0;font-size:12px}
+.sp-table{width:100%;border-collapse:collapse;font-size:12px}
+.sp-table th{text-align:left;padding:6px 8px;border-bottom:2px solid var(--border);font-size:10px;color:var(--text-muted);text-transform:uppercase;background:var(--bg)}
+.sp-table td{padding:4px 6px;border-bottom:1px solid var(--border)}
+.sp-table td input,.sp-table td textarea{width:100%;padding:4px 6px;border:1px solid var(--border);border-radius:4px;font-size:12px;font-family:var(--font);background:var(--surface)}
+.sp-table td textarea{resize:vertical;min-height:40px}
+.sp-table td input:focus,.sp-table td textarea:focus{border-color:var(--primary);outline:none}
+.point-eval-hit{color:var(--success);font-weight:600}.point-eval-miss{color:var(--danger);font-weight:600}
+
+/* ======= QUESTION CARDS ======= */
+.question-card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;transition:border-color .15s}
+.question-card:hover{border-color:var(--primary)}
+.question-card .q-header{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.question-card .q-num{background:var(--primary);color:#fff;border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
+.question-card .q-text{font-size:13px;color:var(--text);line-height:1.6;background:var(--bg);padding:10px 14px;border-radius:8px;margin-bottom:8px;white-space:pre-wrap}
+.question-card .q-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.question-card .q-fields .form-group{margin-bottom:0}
+.question-card .q-fields textarea{min-height:70px;font-size:12px}
+.question-card .compiled-preview{background:#1a1a2e;color:#a0ff8c;font-family:"SF Mono","Fira Code",monospace;font-size:10px;padding:10px;border-radius:6px;max-height:100px;overflow-y:auto;white-space:pre-wrap;word-break:break-all;margin-top:8px;display:none}
+@media(max-width:768px){.question-card .q-fields{grid-template-columns:1fr}}
+
+/* ======= STREAM / TASK PANEL ======= */
+.stream-panel{background:#1a1a2e;border-radius:var(--radius);padding:14px;min-height:150px;max-height:300px;overflow-y:auto}
+.stream-panel .panel-title{font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #333}
+.stream-panel .content{font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+
+/* ======= ERROR SIDEBAR ======= */
+.error-overlay{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:198;display:none}
+.error-overlay.show{display:block}
+.error-sidebar{position:fixed;top:0;right:-440px;width:420px;height:100vh;background:var(--surface);z-index:199;box-shadow:-4px 0 24px rgba(0,0,0,.12);transition:right .3s ease;display:flex;flex-direction:column}
+.error-sidebar.show{right:0}
+.error-sidebar .es-header{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:2px solid var(--danger);flex-shrink:0}
+.error-sidebar .es-header h2{font-size:15px;margin:0;flex:1;color:var(--danger)}
+.error-sidebar .es-body{flex:1;overflow-y:auto;padding:12px 16px}
+.error-sidebar .es-footer{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;flex-shrink:0}
+.error-entry{background:var(--danger-light);border:1px solid var(--danger);border-radius:8px;padding:12px 14px;margin-bottom:10px;font-size:13px}
+.error-entry .ee-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.error-entry .ee-phase{font-weight:700;color:var(--danger);font-size:11px;text-transform:uppercase}
+.error-entry .ee-time{font-size:11px;color:var(--text-muted)}
+.error-entry .ee-msg{font-weight:600;margin-bottom:4px}
+.error-entry .ee-detail{font-size:11px;color:var(--text-muted);white-space:pre-wrap;max-height:80px;overflow-y:auto;margin-top:6px;background:var(--bg);padding:6px 8px;border-radius:4px}
+.error-entry .ee-actions{margin-top:8px;display:flex;gap:6px}
+.header-err-btn{position:fixed;top:12px;right:calc(var(--right-panel-w) + 24px);background:var(--surface);border:1.5px solid var(--danger);color:var(--danger);padding:6px 12px;border-radius:20px;cursor:pointer;font-size:11px;font-weight:600;display:none;align-items:center;gap:4px;z-index:48}
+.header-err-btn.show{display:inline-flex}
+.header-err-btn .err-count{background:var(--danger);color:#fff;border-radius:50%;width:18px;height:18px;font-size:10px;display:flex;align-items:center;justify-content:center}
+.btn-retry{background:var(--warn);color:#fff;border:none;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:4px}
+.btn-retry:hover{filter:brightness(1.1)}
+.retry-indicator{display:inline-flex;align-items:center;gap:4px;margin-left:8px;font-size:12px;color:var(--warn);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.retry-indicator:hover{color:var(--danger)}
+.step-hidden{display:none!important}
+
+/* ======= SCORE DRILLDOWN MODAL ======= */
+.score-drilldown-overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:96;display:none;align-items:center;justify-content:center}
+.score-drilldown-overlay.show{display:flex}
+.score-drilldown-panel{background:var(--surface);border-radius:12px;box-shadow:0 12px 48px rgba(0,0,0,.18);width:720px;max-width:95vw;max-height:85vh;display:flex;flex-direction:column;overflow:hidden}
+.score-drilldown-panel .sdp-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border);flex-shrink:0}
+.score-drilldown-panel .sdp-body{flex:1;overflow-y:auto;padding:16px 20px}
+.score-drilldown-panel .sdp-qblock{background:var(--bg);border-radius:8px;padding:14px 16px;margin-bottom:12px;border:1px solid var(--border)}
+.score-drilldown-panel .sdp-qblock h4{font-size:14px;margin-bottom:6px;color:var(--primary)}
+.score-drilldown-panel .sdp-narrative{font-size:13px;line-height:1.8;color:var(--text);margin-bottom:10px}
+.score-clickable{cursor:pointer;text-decoration:underline;text-underline-offset:2px;color:var(--primary);font-weight:600}
+.score-clickable:hover{color:var(--primary);opacity:.8}
+/* Annotated text highlighting */
+mark.hit-point{background:rgba(255,200,0,.35);color:inherit;padding:1px 2px;border-radius:2px;cursor:help;border-bottom:1.5px dashed #e6a800}
+mark.hit-point:hover{background:rgba(255,180,0,.55)}
+</style>
+</head>
+<body>
+
+<!-- ============ LANDING PAGE ============ -->
+<div id="landing">
+  <div class="landing-inner">
+    <h1>春秋模联<br>自动化学测批改及席位分配系统</h1>
+    <div class="workflow" id="landing-workflow">
+      <div class="wf-step" data-page="import" onclick="navigateTo('import')">
+        <span class="wf-num">1</span><span class="wf-label">试卷导入</span><span class="wf-sub">题目提取与Rubric编译</span>
+      </div>
+      <div class="wf-step" data-page="scoring-points" onclick="navigateTo('scoring-points')">
+        <span class="wf-num">2</span><span class="wf-label">确认得分点</span><span class="wf-sub">审核编辑得分点</span>
+      </div>
+      <div class="wf-step" data-page="seats" onclick="navigateTo('seats')">
+        <span class="wf-num">3</span><span class="wf-label">席位配置</span><span class="wf-sub"></span>
+      </div>
+      <div class="wf-step" data-page="grade" onclick="navigateTo('grade')">
+        <span class="wf-num">4</span><span class="wf-label">试卷批阅</span><span class="wf-sub">提交任务</span>
+      </div>
+      <div class="wf-step" data-page="students" onclick="navigateTo('students')">
+        <span class="wf-num">5</span><span class="wf-label">代表导入</span><span class="wf-sub">学生管理</span>
+      </div>
+      <div class="wf-step" data-page="alloc" onclick="navigateTo('alloc')">
+        <span class="wf-num">6</span><span class="wf-label">席位分配</span><span class="wf-sub"></span>
+      </div>
+    </div>
+  </div>
+  <div class="right-minis">
+    <div class="right-mini" onclick="showOverlay('monitor')" title="任务管理">
+      <span class="rmi-icon">📋</span><span class="rmi-label">任务管理</span>
+      <span class="rmi-count" id="rmi-task-count">--</span>
+    </div>
+    <div class="right-mini log-mini" onclick="showOverlay('logs')" title="系统日志">
+      <span class="rmi-icon">📜</span><span class="rmi-label">系统日志</span>
+      <span class="rmi-count" id="rmi-log-count">--</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP LAYOUT ============ -->
+<div id="app-layout" class="hidden">
+
+  <!-- Side Navigation -->
+  <nav id="side-nav">
+    <div class="nav-brand"><span class="short">⚙</span><span class="full">⚙ 春秋模联 v3</span></div>
+    <button class="nav-step active" data-page="import" onclick="navigateTo('import')">
+      <span class="ns-num">1</span><span class="ns-label">试卷导入</span><span class="ns-dot" id="dot-import"></span>
+    </button>
+    <button class="nav-step" data-page="scoring-points" onclick="navigateTo('scoring-points')">
+      <span class="ns-num">2</span><span class="ns-label">确认得分点</span><span class="ns-dot" id="dot-scoring-points"></span>
+    </button>
+    <button class="nav-step" data-page="seats" onclick="navigateTo('seats')">
+      <span class="ns-num">3</span><span class="ns-label">席位配置</span><span class="ns-dot" id="dot-seats"></span>
+    </button>
+    <button class="nav-step" data-page="grade" onclick="navigateTo('grade')">
+      <span class="ns-num">4</span><span class="ns-label">试卷批阅</span><span class="ns-dot" id="dot-grade"></span>
+    </button>
+    <button class="nav-step" data-page="students" onclick="navigateTo('students')">
+      <span class="ns-num">5</span><span class="ns-label">代表导入</span><span class="ns-dot" id="dot-students"></span>
+    </button>
+    <button class="nav-step" data-page="alloc" onclick="navigateTo('alloc')">
+      <span class="ns-num">6</span><span class="ns-label">席位分配</span><span class="ns-dot" id="dot-alloc"></span>
+    </button>
+  </nav>
+
+  <!-- Error button -->
+  <button class="header-err-btn" id="header-err-btn" onclick="toggleErrorSidebar()" title="错误面板">
+    ⚠️ 错误 <span class="err-count" id="header-err-count">0</span>
+  </button>
+
+  <!-- Main Content -->
+  <main id="main-content">
+    <!-- ===== PAGE 1: 试卷导入 ===== -->
+    <section class="page-content active" id="page-import">
+      <div class="card" id="step-upload">
+        <h2>试卷题目提取 <span class="badge badge-info">步骤 1/3</span></h2>
+        <p style="color:var(--text-muted);margin-bottom:14px;font-size:13px;">上传教师空白试卷（.docx），系统通过AI自动提取题目、分类并编号，随后教师配置参考答案与评分标准。</p>
+        <div class="form-group">
+          <label>教师试卷 (.docx)</label>
+          <div class="drop-zone" id="drop-test-docx" data-input="file-test-docx">
+            <p>拖拽 .docx 文件到此处，或 <strong>点击选择</strong></p>
+          </div>
+          <input type="file" id="file-test-docx" accept=".docx" hidden onchange="onTestDocxSelected(this)">
+          <p class="file-name" id="name-test-docx"></p>
+        </div>
+        <button class="btn btn-primary" id="btn-extract" onclick="extractTestQuestions()" disabled>提取题目</button>
+        <span id="extract-status" style="margin-left:12px;font-size:13px;color:var(--text-muted);"></span>
+      </div>
+
+      <div id="test-paper-area" style="display:none;">
+        <div class="card" id="test-meta-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <h2 id="test-title-display" style="margin:0;">试卷信息</h2>
+            <span class="badge badge-ok" id="question-count-badge"></span>
+          </div>
+          <div id="test-context-display" style="margin-top:8px;font-size:13px;color:var(--text-muted);max-height:120px;overflow-y:auto;white-space:pre-wrap;"></div>
+        </div>
+        <div id="question-cards"></div>
+        <div class="card" id="action-bar">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button class="btn btn-primary" id="btn-compile-all" onclick="compileAllRubrics()">一键编译全部 Rubric</button>
+            <button class="btn btn-outline btn-sm" onclick="resetTestSetup()">重新上传试卷</button>
+            <span id="compile-all-status" style="font-size:13px;color:var(--text-muted);"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== PAGE 2: 确认得分点 ===== -->
+    <section class="page-content" id="page-scoring-points">
+      <div class="card">
+        <h2>确认得分点 <span class="badge badge-warn">人在回路</span></h2>
+        <p style="color:var(--text-muted);margin-bottom:14px;font-size:13px;">LLM 已根据教师输入的评分标准编译了以下得分点。请逐一审核每个得分点的描述、分值和证据要求，必要时可修改或增删。</p>
+        <div id="scoring-points-container">
+          <p style="color:var(--text-muted);text-align:center;padding:40px;">暂无已编译的 Rubric，请先在「试卷导入」页面完成题目提取与 Rubric 编译。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== PAGE 3: 席位配置 ===== -->
+    <section class="page-content" id="page-seats">
+      <div class="card">
+        <h2>席位配置生成器</h2>
+        <p style="color:var(--text-muted);margin-bottom:14px;font-size:13px;">输入国家/席位名称，设置可分配代表数量，一键生成配置并应用到后续流程。</p>
+        <div class="form-inline" style="margin-bottom:14px;">
+          <div class="form-group"><label>默认席位数</label><input type="number" id="default-seats" value="2" min="1" max="20" style="width:100px;"></div>
+          <div class="form-group" style="flex:3;"><label>国家名称（一行一个，或逗号/顿号分隔）</label><textarea id="country-input" rows="3" placeholder="中国&#10;美国&#10;俄罗斯&#10;英国&#10;法国、德国、日本"></textarea></div>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-primary" onclick="buildSeats()">解析生成</button>
+          <button class="btn btn-outline btn-sm" onclick="addCountryManually()">+ 手动添加</button>
+          <span class="sep"></span>
+          <button class="btn btn-outline btn-sm" onclick="applyAllCount(document.getElementById('default-seats').value)">全部设为默认</button>
+          <button class="btn btn-outline btn-sm" style="color:var(--danger);border-color:var(--danger);" onclick="clearAllSeats()">清空</button>
+        </div>
+        <div id="seats-grid" class="seats-grid" style="margin-bottom:14px;"><p style="color:var(--text-muted);grid-column:1/-1;">输入国家名称后点击「解析生成」</p></div>
+        <div class="form-group"><label>已有 JSON（可直接粘贴导入）</label><textarea id="import-json" rows="2" placeholder='{"中国": 2, "美国": 3, ...}'></textarea></div>
+        <button class="btn btn-outline btn-sm" onclick="importFromJSON()">从 JSON 导入</button>
+        <div style="margin-top:10px;display:flex;gap:8px;align-items:center;">
+          <button class="btn btn-primary" onclick="copySeatsJSON()">复制 JSON</button>
+          <span id="seats-summary" style="font-size:13px;color:var(--text-muted);"></span>
+        </div>
+        <div class="json-preview" id="json-preview"></div>
+      </div>
+    </section>
+
+    <!-- ===== PAGE 4: 试卷批阅 ===== -->
+    <section class="page-content" id="page-grade">
+      <div class="grading-layout">
+        <!-- Left: Submit + Progress -->
+        <div class="grading-left">
+          <div class="card" id="grade-submit-panel">
+            <h2>提交批阅任务</h2>
+            <form id="submit-form">
+              <div class="form-group">
+                <label>已编译的 Rubric</label>
+                <div id="submit-rubric-summary" style="padding:10px 14px;background:var(--bg);border-radius:8px;font-size:13px;color:var(--text-muted);">
+                  暂无已编译的 Rubric，请先在「试卷导入」页面完成题目提取与 Rubric 编译。
+                </div>
+              </div>
+              <div class="form-group">
+                <label>学生试卷压缩包（.zip，内含 .docx） *</label>
+                <div class="drop-zone" id="drop-zip" data-input="file-zip"><p>拖拽 .zip 文件到此处，或 <strong>点击选择</strong></p></div>
+                <input type="file" id="file-zip" accept=".zip" hidden required>
+                <p class="file-name" id="name-zip"></p>
+                <p class="file-count" id="zip-file-count" style="display:none;"></p>
+              </div>
+              <div class="form-group">
+                <label>背景指南（.pdf，可选）</label>
+                <div class="drop-zone" id="drop-bg" data-input="file-bg"><p>拖拽文件到此处，或 <strong>点击选择</strong></p></div>
+                <input type="file" id="file-bg" accept=".pdf" hidden>
+                <p class="file-name" id="name-bg"></p>
+              </div>
+              <div class="form-group">
+                <label>席位配置（{国家: 席位数量}）</label>
+                <textarea id="seats-config" rows="2" placeholder='{"中国":2,"美国":2,...}' style="font-size:12px;">{"中国":2,"美国":2,"俄罗斯":2,"英国":2,"法国":2,"德国":2,"日本":2,"印度":2,"巴西":2,"南非":2,"澳大利亚":2,"加拿大":2,"意大利":2,"韩国":2,"土耳其":2,"沙特阿拉伯":2}</textarea>
+              </div>
+              <button type="submit" class="btn btn-primary" id="btn-submit">提交工作流</button>
+            </form>
+          </div>
+
+          <!-- Progress panel (shown after submit) -->
+          <div class="card" id="grade-progress-panel" style="display:none;">
+            <h2>批阅进度</h2>
+            <div id="grade-progress-content">
+              <p style="color:var(--text-muted);font-size:13px;">等待任务提交...</p>
+            </div>
+            <div class="progress-bar"><div class="fill" id="grade-progress-bar" style="width:0%;"></div></div>
+            <div id="grade-stream-panel" class="stream-panel" style="margin-top:12px;display:none;">
+              <div class="panel-title">实时处理输出</div>
+              <div id="grade-stream-content" class="content" style="color:#a0ff8c;font-size:12px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Review Panel -->
+        <div class="grading-right">
+          <div class="card">
+            <h2>人工审核 <span class="badge badge-warn">人在回路</span></h2>
+            <div id="grade-review-content">
+              <p style="color:var(--text-muted);font-size:13px;text-align:center;padding:40px 0;">
+                提交批阅任务后，需要人工复核的试卷将在此显示。<br><br>
+                <small>提示：所有试卷批阅完成后，系统将提供中位数分数和中位数试卷作为评分参考。</small>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== PAGE 5: 代表导入 ===== -->
+    <section class="page-content" id="page-students">
+      <div class="card">
+        <h2>代表信息管理 <span class="badge badge-info">席位分配前置</span></h2>
+        <p style="color:var(--text-muted);margin-bottom:14px;font-size:13px;">输入所有需要分配席位的代表信息（姓名、年级、性别、志愿），支持CSV导入和从批阅任务导入学测分数。</p>
+        <div class="toolbar" style="margin-bottom:14px;">
+          <div class="form-group" style="flex:1;margin-bottom:0;min-width:200px;">
+            <label>从批阅任务导入分数</label>
+            <select id="profile-task-select" onchange="importScoresFromTask()" style="width:100%;">
+              <option value="">-- 选择已完成任务 --</option>
+            </select>
+          </div>
+          <span class="sep"></span>
+          <button class="btn btn-outline btn-sm" onclick="addStudentRow()">+ 添加代表</button>
+          <button class="btn btn-primary btn-sm" onclick="importStudentsCSV()">📄 导入 CSV</button>
+          <button class="btn btn-outline btn-sm" onclick="exportStudentProfiles()">导出 JSON</button>
+          <button class="btn btn-outline btn-sm" style="color:var(--danger);border-color:var(--danger);" onclick="clearAllStudents()">清空</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table id="student-table">
+            <thead>
+              <tr><th>姓名</th><th>年级</th><th>性别</th><th>第一志愿</th><th>第二志愿</th><th>第三志愿</th><th>绑定双代</th><th>学测分数</th><th>操作</th></tr>
+            </thead>
+            <tbody id="student-table-body">
+              <tr id="student-empty-row"><td colspan="9" style="color:var(--text-muted);text-align:center;padding:20px;">暂无代表数据，请手动添加、导入 CSV 或从批阅任务导入</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px;">
+          <span id="student-count-display" style="font-size:13px;color:var(--text-muted);line-height:2.4;"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== PAGE 6: 席位分配 ===== -->
+    <section class="page-content" id="page-alloc">
+      <div class="card">
+        <h2>席位分配引擎 <span class="badge badge-warn">人在回路</span></h2>
+        <p style="color:var(--text-muted);margin-bottom:14px;font-size:13px;">基于双代优先、分数优先、年级/性别分组算法，支持人在回路超控与LLM特殊规则。</p>
+
+        <div class="row">
+          <div>
+            <h3 style="margin-bottom:8px;">席位配置</h3>
+            <div style="overflow-x:auto;margin-bottom:14px;">
+              <table id="alloc-seats-table">
+                <thead><tr><th>席位名称</th><th>代表容量</th><th>操作</th></tr></thead>
+                <tbody id="alloc-seats-tbody">
+                  <tr><td colspan="3" style="color:var(--text-muted);text-align:center;">请在「席位配置」页面生成后自动填充，或手动添加</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="addAllocSeatRow()">+ 添加席位</button>
+            <div class="form-group" style="margin-top:10px;">
+              <label>或直接粘贴 JSON</label>
+              <textarea id="alloc-seats-json" rows="3" placeholder='{"中国":2,"美国":2,...}'></textarea>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="importAllocSeatsJSON()">从 JSON 导入席位</button>
+
+            <h3 style="margin:14px 0 8px;">代表数据</h3>
+            <div style="overflow-x:auto;margin-bottom:8px;">
+              <table id="alloc-students-table">
+                <thead><tr><th>姓名</th><th>年级</th><th>性别</th><th>分数</th><th>第一志愿</th><th>绑定</th></tr></thead>
+                <tbody id="alloc-students-tbody">
+                  <tr><td colspan="6" style="color:var(--text-muted);text-align:center;">请在「代表导入」页面添加数据后导入，或手动粘贴 JSON</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="form-group">
+              <label>或直接粘贴学生 JSON</label>
+              <textarea id="alloc-students-json" rows="4" placeholder='[{"name":"张三","grade":"高一","gender":"男","first_choice":"中国","score":85},...]'></textarea>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="importAllocStudentsJSON()">从 JSON 导入代表</button>
+          </div>
+          <div>
+            <div class="card" style="margin-bottom:12px;">
+              <h3>分配规则</h3>
+              <label style="display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer;">
+                <input type="checkbox" id="rule-binding" checked> <strong>规则1: 双代优先</strong>
+              </label>
+              <p style="font-size:11px;color:var(--text-muted);margin:0 0 6px 26px;">绑定代表分配到同一席位；绑定链/志愿不一致推送人工审核</p>
+              <label style="display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer;">
+                <input type="checkbox" id="rule-score" checked> <strong>规则2: 分数优先</strong>
+              </label>
+              <p style="font-size:11px;color:var(--text-muted);margin:0 0 6px 26px;">同志愿下分高者得；若绑定的两人被高分者挤出则共同降档</p>
+              <label style="display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer;">
+                <input type="checkbox" id="rule-random" checked> <strong>规则3: 随机分配(年级/性别)</strong>
+              </label>
+              <p style="font-size:11px;color:var(--text-muted);margin:0 0 6px 26px;">掉档者随机分配；年级越高越可异性组队</p>
+            </div>
+            <div class="card" style="margin-bottom:12px;">
+              <h3>特殊规则 <span class="badge badge-info">LLM</span></h3>
+              <div class="form-group">
+                <label>自然语言描述（可选）</label>
+                <textarea id="special-rules-raw" rows="3" placeholder="例：将张三和李四的席位互换。&#10;王五无论分数高低，必须分配到俄罗斯。"></textarea>
+              </div>
+              <button class="btn btn-outline btn-sm" onclick="compileSpecialRules()">编译特殊规则</button>
+              <span id="special-rules-status" style="margin-left:8px;font-size:12px;color:var(--text-muted);"></span>
+              <textarea id="special-rules-compiled" rows="2" placeholder="编译后的结构化规则..." style="display:none;margin-top:8px;font-size:12px;"></textarea>
+            </div>
+            <div class="form-group">
+              <label>手动席位覆盖 (JSON: {姓名: 席位})</label>
+              <textarea id="manual-overrides" rows="2" placeholder='{"张三":"美国","李四":"俄罗斯"}'></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
+          <button class="btn btn-primary" id="btn-allocate" onclick="runAllocation()">执行席位分配</button>
+          <span id="alloc-status" style="font-size:13px;color:var(--text-muted);"></span>
+        </div>
+      </div>
+
+      <div id="allocation-result-area" style="display:none;">
+        <div class="card" id="alloc-log-card">
+          <h3>分配日志</h3>
+          <div class="log-viewer" id="alloc-log" style="max-height:200px;"></div>
+        </div>
+        <div class="card" id="alloc-result-card">
+          <h3>分配结果</h3>
+          <div style="overflow-x:auto;">
+            <table id="alloc-result-table">
+              <thead><tr><th>代表</th><th>年级</th><th>性别</th><th>分数</th><th>第一志愿</th><th>第二志愿</th><th>第三志愿</th><th>绑定</th><th>分配席位</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card" id="alloc-issues-card" style="border-color:var(--warn);background:var(--warn-light);display:none;">
+          <h3>人在回路 — 需审核事项</h3>
+          <div id="alloc-issues"></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button class="btn btn-outline btn-sm" onclick="exportAllocCSV()">导出 CSV</button>
+          <button class="btn btn-outline btn-sm" onclick="exportAllocJSON()">导出 JSON</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Right Panels -->
+  <div id="right-panels">
+    <div class="right-mini" onclick="showOverlay('monitor')" title="任务管理">
+      <span class="rmi-icon">📋</span><span class="rmi-label">任务管理</span>
+      <span class="rmi-count" id="rmi-task-count2">--</span>
+    </div>
+    <div class="right-mini log-mini" onclick="showOverlay('logs')" title="系统日志">
+      <span class="rmi-icon">📜</span><span class="rmi-label">系统日志</span>
+      <span class="rmi-count" id="rmi-log-count2">--</span>
+    </div>
+  </div>
+
+  <!-- Next Button -->
+  <button id="btn-next" onclick="goNextPage()">下一步 →</button>
+</div>
+
+<!-- ============ OVERLAYS ============ -->
+<div class="error-overlay" id="error-overlay" onclick="closeErrorSidebar()"></div>
+<div class="error-overlay" id="ovl-overlay" onclick="closeOverlay()" style="z-index:90;"></div>
+
+<!-- Error Sidebar -->
+<aside class="error-sidebar" id="error-sidebar">
+  <div class="es-header">
+    <h2>⚠️ 错误面板</h2>
+    <button class="btn btn-outline btn-sm" onclick="clearAllErrors()">清空</button>
+    <button class="btn btn-outline btn-sm" onclick="exportErrorsJSON()">导出 JSON</button>
+    <button class="btn btn-outline btn-sm" onclick="closeErrorSidebar()">&times;</button>
+  </div>
+  <div class="es-body" id="error-sidebar-body">
+    <p style="color:var(--text-muted);text-align:center;padding:20px;">暂无错误记录</p>
+  </div>
+  <div class="es-footer">
+    <small style="color:var(--text-muted);">错误仅在当前会话保留，刷新页面后清空。</small>
+  </div>
+</aside>
+
+<!-- Overlay Panels (Monitor / Logs) -->
+<div id="overlay-panel" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:95;
+  background:var(--surface);border-radius:var(--radius);box-shadow:0 8px 40px rgba(0,0,0,.2);
+  width:700px;max-width:95vw;max-height:80vh;display:none;flex-direction:column;">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border);">
+    <h2 id="overlay-title" style="margin:0;font-size:16px;"></h2>
+    <button class="btn btn-outline btn-sm" onclick="closeOverlay()">&times; 关闭</button>
+  </div>
+  <div id="overlay-body" style="flex:1;overflow-y:auto;padding:16px 20px;"></div>
+</div>
+
+<!-- Score Drilldown Modal -->
+<div class="score-drilldown-overlay" id="score-drilldown-overlay" onclick="closeScoreDrilldown(event)">
+  <div class="score-drilldown-panel" id="score-drilldown-panel" onclick="event.stopPropagation()">
+    <div class="sdp-header">
+      <h3 id="sdp-title" style="margin:0;font-size:16px;">批阅详情</h3>
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('score-drilldown-overlay').classList.remove('show')">&times; 关闭</button>
+    </div>
+    <div class="sdp-body" id="sdp-body"></div>
+  </div>
+</div>
+
+<script>
+// ==================== UTILS ====================
+function toast(msg, type) {
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + type;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+// ==================== ERROR SIDEBAR ====================
+let errorStore = [];
+const MAX_ERRORS = 200;
+
+function logError(phase, message, details, retryLabel, retryFn) {
+  const entry = {
+    id: Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+    phase, message, details: details || '',
+    time: new Date().toLocaleString(),
+    retryLabel: retryLabel || '', retryFn: retryFn || null,
+  };
+  errorStore.unshift(entry);
+  if (errorStore.length > MAX_ERRORS) errorStore.pop();
+  updateErrorBadge();
+  renderErrorSidebar();
+  if (!document.getElementById('error-sidebar').classList.contains('show')) toggleErrorSidebar();
+}
+
+function updateErrorBadge() {
+  const btns = [document.getElementById('header-err-btn')];
+  const counts = [document.getElementById('header-err-count')];
+  btns.forEach(btn => {
+    if (!btn) return;
+    if (errorStore.length > 0) { btn.classList.add('show'); }
+    else { btn.classList.remove('show'); }
+  });
+  counts.forEach(c => { if (c) c.textContent = errorStore.length; });
+}
+
+function renderErrorSidebar() {
+  const body = document.getElementById('error-sidebar-body');
+  if (!errorStore.length) { body.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:20px;">暂无错误记录</p>'; return; }
+  body.innerHTML = errorStore.map((e, i) => `
+    <div class="error-entry">
+      <div class="ee-meta"><span class="ee-phase">${escapeHtml(e.phase)}</span><span class="ee-time">${e.time}</span></div>
+      <div class="ee-msg">${escapeHtml(e.message)}</div>
+      ${e.details ? `<div class="ee-detail">${escapeHtml(e.details)}</div>` : ''}
+      <div class="ee-actions">
+        ${e.retryFn ? `<button class="btn-retry" onclick="retryError(${i})">↻ ${escapeHtml(e.retryLabel)}</button>` : ''}
+        <button class="btn btn-outline btn-sm" onclick="dismissError(${i})">忽略</button>
+      </div>
+    </div>`).join('');
+}
+
+function retryError(i) { const e = errorStore[i]; if (e && e.retryFn) { dismissError(i); e.retryFn(); } }
+function dismissError(i) { errorStore.splice(i, 1); updateErrorBadge(); renderErrorSidebar(); if (!errorStore.length) closeErrorSidebar(); }
+function clearAllErrors() { if (!errorStore.length) return; errorStore = []; updateErrorBadge(); renderErrorSidebar(); closeErrorSidebar(); toast('错误面板已清空', 'ok'); }
+function toggleErrorSidebar() {
+  const s = document.getElementById('error-sidebar'); const o = document.getElementById('error-overlay');
+  if (!s.classList.contains('show')) { s.classList.add('show'); o.classList.add('show'); renderErrorSidebar(); }
+  else { s.classList.remove('show'); o.classList.remove('show'); }
+}
+function closeErrorSidebar() { document.getElementById('error-sidebar').classList.remove('show'); document.getElementById('error-overlay').classList.remove('show'); }
+function exportErrorsJSON() {
+  if (!errorStore.length) { toast('暂无错误记录', 'err'); return; }
+  const data = errorStore.map(e => ({ phase:e.phase, message:e.message, details:e.details, time:e.time }));
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'mun_errors_' + new Date().toISOString().slice(0,10) + '.json'; a.click();
+  toast(`已导出 ${data.length} 条错误`, 'ok');
+}
+
+async function withRetry(phase, label, fn) {
+  try { return await fn(); }
+  catch (err) { logError(phase, err.message || String(err), err.stack || '', label, () => withRetry(phase, label, fn)); throw err; }
+}
+
+// ==================== NAVIGATION ====================
+let currentPage = 'import';
+const PAGE_ORDER = ['import', 'scoring-points', 'seats', 'grade', 'students', 'alloc'];
+let _gradePollInterval = null;
+
+function navigateTo(pageId) {
+  currentPage = pageId;
+  // Clear grading poll interval when leaving the grading page
+  if (_gradePollInterval && pageId !== 'grade') { clearInterval(_gradePollInterval); _gradePollInterval = null; }
+  // Hide landing, show app
+  document.getElementById('landing').classList.add('hidden');
+  document.getElementById('app-layout').classList.remove('hidden');
+
+  // Update side nav
+  document.querySelectorAll('#side-nav .nav-step').forEach(b => b.classList.remove('active'));
+  const navBtn = document.querySelector(`#side-nav .nav-step[data-page="${pageId}"]`);
+  if (navBtn) navBtn.classList.add('active');
+
+  // Update page content
+  document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+  const pageEl = document.getElementById('page-' + pageId);
+  if (pageEl) pageEl.classList.add('active');
+
+  // Page-specific refresh
+  if (pageId === 'scoring-points') { renderScoringPoints(); }
+  if (pageId === 'grade') { refreshReviewPanel(); refreshRubricSummary(); if (Object.keys(seatsData).length) { document.getElementById('seats-config').value = JSON.stringify(seatsData, null, 2); } }
+  if (pageId === 'students') { refreshProfileTaskSelect(); renderStudentTable(); }
+  if (pageId === 'alloc') { refreshAllocFromPrevPages(); }
+  if (pageId === 'seats') { renderSeatsGrid(); }
+
+  checkPageComplete();
+}
+
+// Landing page click-outside
+document.getElementById('landing').addEventListener('click', function(e) {
+  if (e.target === this) navigateTo('import');
+});
+
+// ==================== OVERLAY (MONITOR / LOGS) ====================
+function showOverlay(type) {
+  const panel = document.getElementById('overlay-panel');
+  const overlay = document.getElementById('ovl-overlay');
+  const title = document.getElementById('overlay-title');
+  const body = document.getElementById('overlay-body');
+
+  if (type === 'monitor') {
+    title.textContent = '📋 任务管理';
+    body.innerHTML = '<div id="task-list-overlay"><div class="card"><p style="color:var(--text-muted)">暂无任务记录</p></div></div>';
+    panel.style.display = 'flex';
+    overlay.classList.add('show');
+    refreshTasksOverlay();
+  } else if (type === 'logs') {
+    title.textContent = '📜 系统日志';
+    body.innerHTML = `
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <select id="log-lines-overlay" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);font-size:12px;">
+          <option value="50">最近 50 行</option><option value="100" selected>最近 100 行</option>
+          <option value="200">最近 200 行</option><option value="500">最近 500 行</option>
+        </select>
+        <button class="btn btn-outline btn-sm" onclick="fetchLogsOverlay()">刷新</button>
+      </div>
+      <div class="log-viewer" id="log-viewer-overlay" style="max-height:55vh;">加载中...</div>`;
+    panel.style.display = 'flex';
+    overlay.classList.add('show');
+    fetchLogsOverlay();
+  }
+}
+
+function closeOverlay() {
+  document.getElementById('overlay-panel').style.display = 'none';
+  document.getElementById('ovl-overlay').classList.remove('show');
+}
+document.getElementById('ovl-overlay').addEventListener('click', closeOverlay);
+
+async function refreshTasksOverlay() {
+  renderTasksInContainer('task-list-overlay');
+  getTasks().forEach(t => { if (t.status !== 'completed' && t.status !== 'failed') refreshSingleTaskOverlay(t.id); });
+}
+
+async function refreshSingleTaskOverlay(taskId) {
+  try {
+    const task = await fetchTaskStatus(taskId);
+    if (task) {
+      const tasks = getTasks(); const idx = tasks.findIndex(t => t.id === taskId);
+      if (idx >= 0) { tasks[idx].status = task.status; saveTasks(tasks); }
+      updateTaskUIOverlay(taskId, task);
+    }
+  } catch(e) {}
+}
+
+function updateTaskUIOverlay(taskId, task) {
+  const badge = document.getElementById('task-badge-ol-' + taskId);
+  if (!badge) { renderTasksInContainer('task-list-overlay'); return; }
+  const statusMap = { queued:['排队中','badge-info'], grading:['批阅中','badge-warn'], allocating:['席位分配中','badge-warn'], completed:['已完成','badge-ok'], failed:['失败','badge-err'] };
+  const [label, cls] = statusMap[task.status] || [task.status, 'badge-info'];
+  badge.textContent = label; badge.className = 'badge ' + cls;
+  const detail = document.getElementById('task-detail-ol-' + taskId);
+  if (detail && task.status === 'completed') {
+    detail.innerHTML = `<p style="font-size:12px;color:var(--success);">✅ 批阅完成 — ${(task.grade_result?.students||[]).length} 人</p>`;
+  }
+}
+
+function renderTasksInContainer(containerId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const tasks = getTasks();
+  if (!tasks.length) { container.innerHTML = '<div class="card"><p style="color:var(--text-muted)">暂无任务记录</p></div>'; return; }
+  container.innerHTML = tasks.map((t, i) => {
+    const statusMap = { queued:['排队中','badge-info'], grading:['批阅中','badge-warn'], allocating:['席位分配中','badge-warn'], completed:['已完成','badge-ok'], failed:['失败','badge-err'] };
+    const [label, cls] = statusMap[t.status] || [t.status, 'badge-info'];
+    return `<div class="card" style="padding:14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <strong style="font-size:13px;"><code style="font-size:11px;">${t.id.slice(0,8)}...</code></strong>
+        <span class="badge ${cls}" id="task-badge-ol-${t.id}">${label}</span>
+      </div>
+      <p style="font-size:11px;color:var(--text-muted);">${t.time}</p>
+      <div id="task-detail-ol-${t.id}" style="margin-top:4px;"></div>
+      <div style="margin-top:6px;display:flex;gap:4px;">
+        <button class="btn btn-outline btn-sm" onclick="refreshSingleTaskOverlay('${t.id}')">刷新</button>
+        <button class="btn btn-outline btn-sm" style="color:var(--danger);border-color:var(--danger);" onclick="deleteTaskOverlay(${i})">删除</button>
+      </div></div>`;
+  }).join('');
+}
+
+function deleteTaskOverlay(i) { const tasks = getTasks(); tasks.splice(i, 1); saveTasks(tasks); renderTasksInContainer('task-list-overlay'); updateRightMiniCounts(); }
+
+async function fetchLogsOverlay() {
+  const lines = document.getElementById('log-lines-overlay')?.value || 100;
+  try {
+    const res = await fetch('/api/logs?lines=' + lines);
+    const data = await res.json();
+    document.getElementById('log-viewer-overlay').innerHTML = data.logs.map(l =>
+      '<span>' + l.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</span>'
+    ).join('');
+  } catch(e) { document.getElementById('log-viewer-overlay').textContent = '加载失败'; }
+}
+
+// ==================== NEXT BUTTON ====================
+function checkPageComplete() {
+  const btn = document.getElementById('btn-next');
+  let done = false;
+  switch (currentPage) {
+    case 'import': done = Object.keys(compiledRubrics).length > 0; break;
+    case 'scoring-points': done = Object.keys(compiledRubrics).length > 0; break;
+    case 'seats': done = Object.keys(seatsData).length > 0; break;
+    case 'grade': done = getTasks().some(t => t.status === 'completed'); break;
+    case 'students': done = studentProfiles.length > 0; break;
+    case 'alloc': done = !!window._lastAllocResult; break;
+  }
+  if (done) { btn.classList.add('ready'); btn.textContent = '✓ 下一步 →'; }
+  else { btn.classList.remove('ready'); btn.textContent = '下一步 →'; }
+
+  // Update nav dots
+  PAGE_ORDER.forEach((pid, i) => {
+    const dot = document.getElementById('dot-' + pid);
+    if (!dot) return;
+    let pageDone = false;
+    if (pid === 'import') pageDone = Object.keys(compiledRubrics).length > 0;
+    if (pid === 'scoring-points') pageDone = Object.keys(compiledRubrics).length > 0;
+    if (pid === 'seats') pageDone = Object.keys(seatsData).length > 0;
+    if (pid === 'grade') pageDone = getTasks().some(t => t.status === 'completed');
+    if (pid === 'students') pageDone = studentProfiles.length > 0;
+    if (pid === 'alloc') pageDone = !!window._lastAllocResult || (document.getElementById('allocation-result-area')?.style.display !== 'none');
+    if (pageDone) { document.querySelector(`#side-nav .nav-step[data-page="${pid}"]`)?.classList.add('done'); }
+  });
+}
+
+function goNextPage() {
+  const idx = PAGE_ORDER.indexOf(currentPage);
+  if (idx >= 0 && idx < PAGE_ORDER.length - 1) navigateTo(PAGE_ORDER[idx + 1]);
+  else toast('已是最后一步', 'ok');
+}
+
+function updateRightMiniCounts() {
+  const tasks = getTasks();
+  const activeTasks = tasks.filter(t => t.status === 'grading' || t.status === 'allocating' || t.status === 'queued');
+  const completedTasks = tasks.filter(t => t.status === 'completed');
+  document.querySelectorAll('#rmi-task-count, #rmi-task-count2').forEach(el => {
+    if (el) el.textContent = activeTasks.length ? `${activeTasks.length} 进行中` : (completedTasks.length ? `${completedTasks.length} 已完成` : '--');
+  });
+}
+
+// ==================== PHASE 0: TEST SETUP ====================
+let testPaperData = null;
+let compiledRubrics = {};
+
+function onTestDocxSelected(input) {
+  if (input.files.length) { document.getElementById('name-test-docx').textContent = input.files[0].name; document.getElementById('btn-extract').disabled = false; }
+}
+
+async function extractTestQuestions() {
+  const file = document.getElementById('file-test-docx').files[0];
+  if (!file) { toast('请选择试卷 .docx 文件', 'err'); return; }
+  const btn = document.getElementById('btn-extract');
+  btn.disabled = true; btn.textContent = 'AI提取中...';
+  const statusEl = document.getElementById('extract-status');
+  const form = new FormData(); form.append('test_docx', file);
+  try {
+    await withRetry('Phase0-提取题目', '重新提取', async () => {
+      const res = await fetch('/api/extract_test_questions', { method: 'POST', body: form });
+      if (!res.ok) { const e = await res.json(); throw new Error(e.detail || '提取失败'); }
+      const data = await res.json();
+      testPaperData = data.test_paper; compiledRubrics = {};
+      renderTestPaper();
+      statusEl.innerHTML = '';
+      toast(`AI提取完成: ${data.question_count} 道题目`, 'ok');
+      checkPageComplete();
+    });
+  } catch (err) {
+    toast(err.message, 'err');
+    statusEl.innerHTML = `提取失败 — <span class="retry-indicator" onclick="extractTestQuestions()">点击重试</span>`;
+  } finally { btn.disabled = false; btn.textContent = '提取题目'; }
+}
+
+function renderTestPaper() {
+  if (!testPaperData) return;
+  const tp = testPaperData;
+  document.getElementById('test-paper-area').style.display = 'block';
+  document.getElementById('step-upload').style.display = 'none';
+  document.getElementById('test-title-display').textContent = tp.title || '试卷信息';
+  document.getElementById('question-count-badge').textContent = `${tp.questions.length} 道题目`;
+  document.getElementById('test-context-display').textContent =
+    [tp.background_material, tp.instructions].filter(Boolean).join('\n\n') || '（无背景材料）';
+
+  const container = document.getElementById('question-cards');
+  container.innerHTML = tp.questions.map((q, i) => {
+    const qNum = q.question_number; const qId = q.question_id || `Q${qNum}`;
+    const compiled = compiledRubrics[qId];
+    return `<div class="question-card" id="qcard-${qId}">
+      <div class="q-header">
+        <span class="q-num">${qNum}</span><strong>${qId}</strong>
+        <input type="number" id="qmax-${qId}" placeholder="满分" min="0" max="100" step="0.5" value="${q.max_score||10}" style="width:70px;padding:4px 8px;border-radius:6px;border:1.5px solid var(--border);font-size:12px;">
+        <span style="font-size:11px;color:var(--text-muted);margin-left:auto;">${compiled ? '✅ 已编译' : '⏳ 待编译'}</span>
+      </div>
+      <div class="q-text" id="qtext-${qId}" contenteditable="true">${escapeHtml(q.question_text || '')}</div>
+      <div class="q-fields">
+        <div class="form-group"><label>参考答案</label><textarea id="qanswer-${qId}" placeholder="输入本题的正确答案...">${escapeHtml(q.teacher_answer || '')}</textarea></div>
+        <div class="form-group"><label>评分标准（自然语言）</label><textarea id="qrubric-${qId}" placeholder="描述评分标准...">${escapeHtml(q.teacher_rubric_input || '')}</textarea></div>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:8px;align-items:center;">
+        <button class="btn btn-primary btn-sm" onclick="compileSingleRubric('${qId}')">编译此 Rubric</button>
+        <span id="compile-status-${qId}" style="font-size:12px;color:var(--text-muted);"></span>
+      </div>
+      <div class="compiled-preview" id="compiled-preview-${qId}"></div></div>`;
+  }).join('');
+}
+
+function escapeHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escapeAttr(s) { return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+async function compileSingleRubric(qId) {
+  const rubricInput = document.getElementById('qrubric-' + qId).value.trim();
+  const answer = document.getElementById('qanswer-' + qId).value.trim();
+  const qText = document.getElementById('qtext-' + qId).textContent.trim();
+  if (!rubricInput) { toast(`${qId}: 请输入评分标准`, 'err'); return; }
+  const statusEl = document.getElementById('compile-status-' + qId);
+  statusEl.textContent = '编译中...';
+  try {
+    await withRetry(`Phase0-编译Rubric(${qId})`, '重新编译', async () => {
+      const res = await fetch('/api/compile_rubric', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ teacher_input: rubricInput, question_id: qId, question_text: qText, teacher_answer: answer }),
+      });
+      if (!res.ok) { const e = await res.json(); throw new Error(e.detail || '编译失败'); }
+      const data = await res.json();
+      compiledRubrics[qId] = data.rubric;
+      const previewEl = document.getElementById('compiled-preview-' + qId);
+      previewEl.style.display = 'block'; previewEl.textContent = JSON.stringify(data.rubric, null, 2);
+      const card = document.getElementById('qcard-' + qId);
+      const statusBadge = card.querySelector('.q-header span:last-child');
+      if (statusBadge) statusBadge.textContent = '✅ 已编译';
+      statusEl.textContent = '编译成功!';
+      refreshRubricSummary();
+      toast(`${qId}: Rubric 编译成功`, 'ok');
+      checkPageComplete();
+    });
+  } catch (err) {
+    toast(err.message, 'err');
+    statusEl.innerHTML = `编译失败 — <span class="retry-indicator" onclick="compileSingleRubric('${qId}')">点击重试</span>`;
+  }
+}
+
+async function compileAllRubrics() {
+  if (!testPaperData || !testPaperData.questions.length) { toast('请先提取题目', 'err'); return; }
+  const btn = document.getElementById('btn-compile-all');
+  const statusEl = document.getElementById('compile-all-status');
+  btn.disabled = true; btn.textContent = '编译中...';
+  const questions = testPaperData.questions;
+  let done = 0, failed = 0;
+  for (const q of questions) {
+    const qId = q.question_id || `Q${q.question_number}`;
+    statusEl.textContent = `编译中 (${++done}/${questions.length})...`;
+    const rubricInput = document.getElementById('qrubric-' + qId);
+    if (!rubricInput || !rubricInput.value.trim()) continue;
+    try { await compileSingleRubric(qId); } catch (e) { failed++; }
+  }
+  const succeeded = Object.keys(compiledRubrics).length;
+  statusEl.innerHTML = `完成: ${succeeded}/${questions.length} 编译成功` +
+    (failed > 0 ? ` — <span class="retry-indicator" onclick="compileAllRubrics()">重试全部</span>` : '');
+  btn.disabled = false; btn.textContent = '一键编译全部 Rubric';
+  checkPageComplete();
+}
+
+function refreshRubricSummary() {
+  const ids = Object.keys(compiledRubrics);
+  const el = document.getElementById('submit-rubric-summary');
+  if (!el) return;
+  if (!ids.length) {
+    el.innerHTML = '<span style="color:var(--text-muted);">暂无已编译的 Rubric，请先在「试卷导入」页面完成题目提取与 Rubric 编译。</span>';
+    document.getElementById('btn-submit').disabled = true;
+  } else {
+    el.innerHTML = ids.map(id => {
+      const r = compiledRubrics[id];
+      const pts = r.scoring_points || [];
+      const totalMax = pts.reduce((s, p) => s + (p.max_score || 0), 0);
+      return `<div style="display:flex;align-items:center;gap:8px;padding:4px 0;">
+        <span class="badge badge-ok">✓</span>
+        <strong>${id}</strong>
+        <span style="color:var(--text-muted);">${r.title || ''} — ${pts.length} 个得分点，满分 ${totalMax}</span>
+      </div>`;
+    }).join('');
+    document.getElementById('btn-submit').disabled = false;
+  }
+}
+
+function resetTestSetup() {
+  testPaperData = null; compiledRubrics = {};
+  document.getElementById('test-paper-area').style.display = 'none';
+  document.getElementById('step-upload').style.display = '';
+  document.getElementById('file-test-docx').value = '';
+  document.getElementById('name-test-docx').textContent = '';
+  document.getElementById('btn-extract').disabled = true;
+  document.getElementById('extract-status').textContent = '';
+}
+
+// ==================== SCORING POINTS CONFIRMATION PAGE ====================
+function renderScoringPoints() {
+  const container = document.getElementById('scoring-points-container');
+  const ids = Object.keys(compiledRubrics);
+  if (!ids.length) {
+    container.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:40px;">暂无已编译的 Rubric，请先在「试卷导入」页面完成题目提取与 Rubric 编译。</p>';
+    return;
+  }
+  container.innerHTML = ids.map(qid => {
+    const r = compiledRubrics[qid];
+    const pts = r.scoring_points || [];
+    const totalMax = pts.reduce((s, p) => s + (p.max_score || 0), 0);
+    return `<div class="card" style="margin-bottom:16px;" id="sp-card-${qid}">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <h3 style="margin:0;">${qid}: ${escapeHtml(r.title || '')}</h3>
+        <span class="badge badge-info">满分 ${totalMax}</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="sp-table">
+          <thead><tr>
+            <th style="width:60px;">编号</th>
+            <th>得分点描述</th>
+            <th style="width:70px;">分值</th>
+            <th>证据要求</th>
+            <th style="width:50px;">操作</th>
+          </tr></thead>
+          <tbody>
+          ${pts.map((p, i) => `
+            <tr>
+              <td><input value="${escapeAttr(p.id || 'P' + (i + 1))}" onchange="updateScoringPoint('${qid}',${i},'id',this.value)" style="width:60px;"></td>
+              <td><textarea onchange="updateScoringPoint('${qid}',${i},'point_description',this.value)" style="width:100%;min-height:50px;font-size:12px;">${escapeHtml(p.point_description || '')}</textarea></td>
+              <td><input type="number" value="${p.max_score || 0}" min="0" max="100" step="0.5" onchange="updateScoringPoint('${qid}',${i},'max_score',parseFloat(this.value)||0)" style="width:70px;"></td>
+              <td><input value="${escapeAttr(p.evidence_requirement || '')}" onchange="updateScoringPoint('${qid}',${i},'evidence_requirement',this.value)" style="width:100%;"></td>
+              <td><button class="btn btn-outline btn-sm" style="color:var(--danger);border-color:var(--danger);" onclick="removeScoringPoint('${qid}',${i})">×</button></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;align-items:center;">
+        <button class="btn btn-outline btn-sm" onclick="addScoringPoint('${qid}')">+ 添加得分点</button>
+        <span style="font-size:12px;color:var(--text-muted);">可在下方重编译整个 Rubric：</span>
+        <button class="btn btn-outline btn-sm" onclick="recompileRubric('${qid}')">🔄 重编译此 Rubric</button>
+        <span style="font-size:12px;color:var(--text-muted);margin-left:auto;" id="sp-total-${qid}">合计: ${totalMax}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateScoringPoint(qid, idx, field, value) {
+  const r = compiledRubrics[qid];
+  if (!r || !r.scoring_points) return;
+  r.scoring_points[idx][field] = value;
+  // Recalculate total
+  const totalMax = r.scoring_points.reduce((s, p) => s + (p.max_score || 0), 0);
+  const totalEl = document.getElementById('sp-total-' + qid);
+  if (totalEl) totalEl.textContent = '合计: ' + totalMax;
+  refreshRubricSummary();
+  checkPageComplete();
+}
+
+function addScoringPoint(qid) {
+  const r = compiledRubrics[qid];
+  if (!r) return;
+  if (!r.scoring_points) r.scoring_points = [];
+  const nextId = 'P' + (r.scoring_points.length + 1);
+  r.scoring_points.push({ id: nextId, point_description: '', max_score: 5, evidence_requirement: '' });
+  renderScoringPoints();
+  refreshRubricSummary();
+}
+
+function removeScoringPoint(qid, idx) {
+  const r = compiledRubrics[qid];
+  if (!r || !r.scoring_points) return;
+  r.scoring_points.splice(idx, 1);
+  renderScoringPoints();
+  refreshRubricSummary();
+}
+
+async function recompileRubric(qid) {
+  const card = document.getElementById('qcard-' + qid);
+  if (!card) { toast('请先在试卷导入页面加载题目', 'err'); return; }
+  const rubricInput = document.getElementById('qrubric-' + qid);
+  if (!rubricInput || !rubricInput.value.trim()) { toast('请先在试卷导入页面填写评分标准', 'err'); return; }
+  try {
+    await withRetry('Phase0-重编译Rubric(' + qid + ')', '重编译', async () => {
+      const answer = document.getElementById('qanswer-' + qid)?.value.trim() || '';
+      const qText = document.getElementById('qtext-' + qid)?.textContent.trim() || '';
+      const res = await fetch('/api/compile_rubric', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ teacher_input: rubricInput.value.trim(), question_id: qid, question_text: qText, teacher_answer: answer }),
+      });
+      if (!res.ok) { const e = await res.json(); throw new Error(e.detail || '编译失败'); }
+      const data = await res.json();
+      compiledRubrics[qid] = data.rubric;
+      renderScoringPoints();
+      refreshRubricSummary();
+      toast(qid + ': Rubric 重编译成功', 'ok');
+    });
+  } catch (err) { toast(err.message, 'err'); }
+}
+
+(function() {
+  const dz = document.getElementById('drop-test-docx');
+  if (!dz) return; const input = document.getElementById('file-test-docx');
+  dz.addEventListener('click', () => input.click());
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('dragover');
+    if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; onTestDocxSelected(input); }
+  });
+})();
+
+// ==================== SEATS BUILDER ====================
+let seatsData = {};
+function normalizeCountryName(s) { return s.replace(/^\s+|\s+$/g,'').replace(/\s{2,}/g,' '); }
+function renderSeatsGrid() {
+  const grid = document.getElementById('seats-grid');
+  const entries = Object.entries(seatsData);
+  if (!entries.length) { grid.innerHTML = '<p style="color:var(--text-muted);grid-column:1/-1;">暂无国家/席位，请解析输入或手动添加</p>'; }
+  else {
+    grid.innerHTML = entries.map(([name, count]) => `
+      <div class="seat-tile">
+        <button class="remove-btn" title="删除" onclick="removeCountry('${name.replace(/'/g,"\\'")}')">&times;</button>
+        <span class="country-name">${name}</span>
+        <div class="ctrl">
+          <button onclick="changeSeat('${name.replace(/'/g,"\\'")}',-1)">−</button>
+          <span class="count">${count}</span>
+          <button onclick="changeSeat('${name.replace(/'/g,"\\'")}',1)">+</button>
+        </div></div>`).join('');
+  }
+  updateJSONPreview();
+}
+function updateJSONPreview() {
+  document.getElementById('json-preview').textContent = JSON.stringify(seatsData, null, 2) || '{}';
+  document.getElementById('seats-summary').textContent =
+    Object.keys(seatsData).length ? `共 ${Object.keys(seatsData).length} 个国家/席位，${Object.values(seatsData).reduce((a,b)=>a+b,0)} 个席位` : '';
+}
+function changeSeat(name, d) { seatsData[name] = Math.max(0, (seatsData[name] || 0) + d); renderSeatsGrid(); checkPageComplete(); }
+function removeCountry(name) { delete seatsData[name]; renderSeatsGrid(); checkPageComplete(); }
+function buildSeats() {
+  const raw = document.getElementById('country-input').value.trim();
+  const def = parseInt(document.getElementById('default-seats').value) || 2;
+  if (!raw) { toast('请输入国家名称', 'err'); return; }
+  const names = raw.split(/[\n,，;；、]+/).map(normalizeCountryName).filter(n => n.length > 0);
+  if (!names.length) { toast('未识别到有效国家名称', 'err'); return; }
+  for (const n of names) { if (!(n in seatsData)) seatsData[n] = def; }
+  renderSeatsGrid(); toast(`已添加 ${names.length} 个国家/席位`, 'ok'); checkPageComplete();
+}
+function addCountryManually() {
+  const name = prompt('国家/席位名称（中英文均可）：', ''); if (!name || !name.trim()) return;
+  const n = normalizeCountryName(name); const def = parseInt(document.getElementById('default-seats').value) || 2;
+  if (n in seatsData) { toast(`"${n}" 已存在`, 'err'); return; }
+  seatsData[n] = def; renderSeatsGrid(); checkPageComplete();
+}
+function applyAllCount(c) { c = parseInt(c) || 1; for (const k of Object.keys(seatsData)) seatsData[k] = c; renderSeatsGrid(); toast('已更新', 'ok'); }
+function clearAllSeats() { if (!Object.keys(seatsData).length) return; if (!confirm('确定清空全部？')) return; seatsData = {}; renderSeatsGrid(); checkPageComplete(); }
+function importFromJSON() {
+  const raw = document.getElementById('import-json').value.trim(); if (!raw) { toast('请粘贴 JSON', 'err'); return; }
+  try { const data = JSON.parse(raw); for (const [k, v] of Object.entries(data)) { seatsData[normalizeCountryName(k)] = Math.max(0, Math.round(v)); }
+    renderSeatsGrid(); toast(`导入 ${Object.keys(data).length} 个席位`, 'ok'); checkPageComplete();
+  } catch(e) { toast('JSON 解析失败', 'err'); }
+}
+function copySeatsJSON() {
+  const json = JSON.stringify(seatsData); if (json === '{}') { toast('暂无数据', 'err'); return; }
+  navigator.clipboard.writeText(json).then(()=>toast('已复制','ok'), ()=>toast('复制失败','err'));
+}
+
+// ==================== DROP ZONES ====================
+document.querySelectorAll('.drop-zone').forEach(dz => {
+  const input = document.getElementById(dz.dataset.input);
+  if (!input) return;
+  dz.addEventListener('click', () => input.click());
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('dragover');
+    if (e.dataTransfer.files.length) {
+      input.files = e.dataTransfer.files;
+      const nameEl = document.getElementById('name-' + dz.dataset.input.split('-')[1]);
+      if (nameEl) nameEl.textContent = e.dataTransfer.files[0].name;
+      // For zip file, count contents
+      if (dz.dataset.input === 'file-zip') countZipFiles(e.dataTransfer.files[0]);
+    }
+  });
+  input.addEventListener('change', () => {
+    if (input.files.length) {
+      const nameEl = document.getElementById('name-' + dz.dataset.input.split('-')[1]);
+      if (nameEl) nameEl.textContent = input.files[0].name;
+      if (dz.dataset.input === 'file-zip') countZipFiles(input.files[0]);
+    }
+  });
+});
+
+// ==================== ZIP FILE COUNT ====================
+async function countZipFiles(zipFile) {
+  try {
+    const JSZip = await loadJSZip();
+    const zip = await JSZip.loadAsync(zipFile);
+    const docxFiles = Object.keys(zip.files).filter(f => f.endsWith('.docx') && !f.startsWith('~') && !f.startsWith('__MACOSX/'));
+    const el = document.getElementById('zip-file-count');
+    el.style.display = 'block';
+    el.innerHTML = `📦 检测到 <strong>${docxFiles.length}</strong> 份试卷（.docx）`;
+  } catch(e) {
+    document.getElementById('zip-file-count').style.display = 'none';
+  }
+}
+
+let _jszipPromise = null;
+function loadJSZip() {
+  if (_jszipPromise) return _jszipPromise;
+  _jszipPromise = new Promise((resolve, reject) => {
+    if (window.JSZip) { resolve(window.JSZip); return; }
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+    script.onload = () => resolve(window.JSZip);
+    script.onerror = () => { toast('JSZip 加载失败，无法统计文件数', 'err'); reject(new Error('JSZip load failed')); };
+    document.head.appendChild(script);
+  });
+  return _jszipPromise;
+}
+
+// ==================== TASKS ====================
+function getTasks() { try { return JSON.parse(localStorage.getItem('mun_tasks') || '[]'); } catch(e) { return []; } }
+function saveTasks(t) { localStorage.setItem('mun_tasks', JSON.stringify(t)); updateRightMiniCounts(); }
+function addTask(taskId) {
+  const tasks = getTasks();
+  tasks.push({ id: taskId, time: new Date().toLocaleString(), status: 'queued' });
+  saveTasks(tasks);
+}
+
+// ==================== SUBMIT ====================
+document.getElementById('submit-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('btn-submit');
+  const zipFile = document.getElementById('file-zip').files[0];
+  const bgFile = document.getElementById('file-bg').files[0];
+  const seatsConfig = document.getElementById('seats-config').value;
+
+  const rubricIds = Object.keys(compiledRubrics);
+  if (!rubricIds.length || !zipFile) { toast('请先在「试卷导入」页面编译 Rubric 并选择试卷 ZIP', 'err'); return; }
+  try { JSON.parse(seatsConfig); } catch(err) { toast('席位配置 JSON 格式错误', 'err'); return; }
+
+  const rubricsArr = rubricIds.map(id => compiledRubrics[id]);
+  btn.disabled = true; btn.textContent = '提交中...';
+
+  const form = new FormData();
+  form.append('rubrics', JSON.stringify(rubricsArr));
+  form.append('papers_zip', zipFile);
+  if (bgFile) form.append('background_guide', bgFile);
+  form.append('seats_config', seatsConfig);
+
+  try {
+    await withRetry('提交任务', '重新提交', async () => {
+      const res = await fetch('/api/submit_workflow', { method: 'POST', body: form });
+      if (!res.ok) { const err = await res.json(); throw new Error(err.detail || '提交失败'); }
+      const data = await res.json();
+      addTask(data.task_id);
+      toast(`任务已提交 (${data.question_count || 1} 题): ` + data.task_id.slice(0, 8) + '...', 'ok');
+      showGradingProgress(data.task_id);
+    });
+  } catch (err) {
+    toast(err.message, 'err');
+    btn.insertAdjacentHTML('afterend', `<span class="retry-indicator" onclick="document.getElementById('submit-form').dispatchEvent(new Event('submit'))">点击重试</span>`);
+    setTimeout(() => { const ri = btn.nextElementSibling; if (ri && ri.classList.contains('retry-indicator')) ri.remove(); }, 15000);
+  } finally { btn.disabled = false; btn.textContent = '提交工作流'; }
+});
+
+function showGradingProgress(taskId) {
+  document.getElementById('grade-submit-panel').style.display = 'none';
+  document.getElementById('grade-progress-panel').style.display = '';
+  const progressContent = document.getElementById('grade-progress-content');
+  progressContent.innerHTML = `<p style="font-size:13px;">任务 <code>${taskId.slice(0,8)}...</code> 已提交</p><p style="font-size:12px;color:var(--text-muted);">正在批阅中，完成后将展示需人工复核的内容...</p>`;
+  document.getElementById('grade-progress-bar').style.width = '10%';
+  pollGradingTask(taskId);
+}
+
+async function pollGradingTask(taskId) {
+  const bar = document.getElementById('grade-progress-bar');
+  if (_gradePollInterval) clearInterval(_gradePollInterval);
+  let width = 10;
+  _gradePollInterval = setInterval(async () => {
+    try {
+      const task = await fetchTaskStatus(taskId);
+      if (!task) return;
+      if (task.status === 'completed') {
+        clearInterval(_gradePollInterval); _gradePollInterval = null;
+        bar.style.width = '100%';
+        document.getElementById('grade-progress-content').innerHTML = `<p style="color:var(--success);font-weight:600;">✅ 批阅完成 — ${(task.grade_result?.students||[]).length} 人</p>`;
+        refreshReviewPanelWithTask(task);
+        checkPageComplete();
+      } else if (task.status === 'failed') {
+        clearInterval(_gradePollInterval); _gradePollInterval = null;
+        bar.style.width = '100%'; bar.style.background = 'var(--danger)';
+        document.getElementById('grade-progress-content').innerHTML = `<p style="color:var(--danger);font-weight:600;">❌ 任务失败: ${task.error||'未知错误'}</p>`;
+      } else {
+        width = Math.min(90, width + Math.random() * 8);
+        bar.style.width = width + '%';
+      }
+    } catch(e) {}
+  }, 3000);
+}
+
+// ==================== GRADE REVIEW PANEL ====================
+function refreshReviewPanel() {
+  const tasks = getTasks().filter(t => t.status === 'completed');
+  if (!tasks.length) {
+    document.getElementById('grade-review-content').innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:40px;">暂无已完成任务。<br>请先提交批阅任务。</p>';
+    return;
+  }
+  // Load last completed task
+  const lastTask = tasks[tasks.length - 1];
+  fetchTaskStatus(lastTask.id).then(task => {
+    if (task) refreshReviewPanelWithTask(task);
+  });
+}
+
+function refreshReviewPanelWithTask(task) {
+  const container = document.getElementById('grade-review-content');
+  const students = task.grade_result?.students || [];
+  const flagged = students.filter(s => (s.flags_for_review || []).length > 0);
+
+  if (!flagged.length) {
+    container.innerHTML = `<div style="text-align:center;padding:30px;">
+      <p style="color:var(--success);font-weight:600;font-size:15px;">✅ 所有试卷已通过自动评阅</p>
+      <p style="color:var(--text-muted);font-size:13px;">共 ${students.length} 人，无需人工复核</p>
+      <button class="btn btn-primary" style="margin-top:16px;" onclick="goNextPage()">进入下一环节：代表导入 →</button>
+    </div>`;
+    return;
+  }
+
+  // Show median reference info
+  const scores = students.map(s => s.final_score || s.total_score || 0).sort((a,b) => a-b);
+  const median = scores.length ? scores[Math.floor(scores.length/2)] : 0;
+  const medianStudents = students.filter(s => (s.final_score || s.total_score || 0) === median);
+
+  window._reviewStudents = students;
+  window._reviewTaskId = task.id;
+
+  container.innerHTML = `
+    <div style="margin-bottom:14px;padding:12px;background:var(--primary-light);border-radius:8px;">
+      <strong>📊 参考信息</strong><br>
+      <span style="font-size:13px;">中位数分数: <strong style="color:var(--primary);">${median}</strong> | 总人数: ${students.length} | 需复核: ${flagged.length}</span>
+      ${medianStudents.length ? `<br><span style="font-size:12px;color:var(--text-muted);">中位数得分代表: ${medianStudents.map(s=>s.representative||s['姓名']||'?').join(', ')}</span>` : ''}
+    </div>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">请在下方对需要人工复核的试卷进行评分（输入调整后的分数）：</p>
+    <div>
+    ${flagged.map((s, i) => {
+      const score = s.final_score ?? s.total_score ?? 0;
+      const narratives = s.per_question_narratives || {};
+      const detailQs = s.per_question_details || {};
+
+      let narrativeHtml = '';
+      if (Object.keys(narratives).length) {
+        narrativeHtml = `<div style="background:var(--success-light);border-radius:8px;padding:10px 14px;margin-bottom:10px;font-size:12px;line-height:1.7;">
+          <strong>📝 批阅总结</strong><br>` +
+          Object.entries(narratives).map(([qid, txt]) =>
+            `<span style="color:var(--text);"><strong>${qid}:</strong> ${escapeHtml(txt)}</span>`
+          ).join('<br>') + `</div>`;
+      }
+
+      // Per-question detail: show point evaluations + discourse score
+      let detailHtml = '';
+      if (Object.keys(detailQs).length) {
+        detailHtml = Object.entries(detailQs).map(([qid, d]) => {
+          const pes = d.point_evaluations || [];
+          const ds = d.discourse_score || {};
+          const sb = d.score_breakdown || {};
+          let inner = '';
+          if (pes.length) {
+            inner += `<table style="font-size:11px;margin-top:6px;"><thead><tr>
+              <th>得分点</th><th>命中</th><th>推理</th><th>证据验证</th></tr></thead><tbody>` +
+              pes.map(p => `<tr>
+                <td><strong>${escapeHtml(p.point_id || '?')}</strong></td>
+                <td>${p.is_hit ? '<span class="badge badge-ok">✓ 命中</span>' : '<span class="badge badge-err">✗ 未命中</span>'}</td>
+                <td style="max-width:200px;font-size:10px;">${escapeHtml((p.reasoning || '').slice(0, 120))}</td>
+                <td>${p.quote_verified ? '<span style="color:var(--success);">✓ 已验证</span>' : '<span style="color:var(--danger);">✗ ' + escapeHtml(p.verification_error || '未通过') + '</span>'}</td>
+              </tr>`).join('') + `</tbody></table>`;
+          }
+          if (ds && ds.score !== undefined) {
+            inner += `<p style="font-size:11px;margin-top:4px;"><strong>论述分:</strong> ${ds.score}/100 — ${escapeHtml(ds.comments || '')}</p>`;
+          }
+          if (sb && sb.point_total !== undefined) {
+            inner += `<p style="font-size:11px;color:var(--text-muted);">评分: 得分点 ${sb.point_total}/${sb.max_point_total} + 论述加权 ${sb.discourse_contribution} = ${sb.final_score || score}</p>`;
+          }
+          if (d.annotated_text) {
+            inner += `<details style="margin-top:6px;"><summary style="font-size:11px;cursor:pointer;">📖 答卷高亮标注（命中得分点）</summary>
+              <div style="font-size:12px;background:var(--bg);padding:12px;border-radius:6px;white-space:pre-wrap;max-height:300px;overflow-y:auto;line-height:1.8;margin-top:4px;">${d.annotated_text}</div></details>`;
+          }
+          return `<details style="margin-top:4px;"><summary style="font-size:11px;cursor:pointer;color:var(--text-muted);">${qid} 详细结果 (${pes.filter(p=>p.is_hit).length}/${pes.length} 命中)</summary>${inner}</details>`;
+        }).join('');
+      }
+
+      return `<div class="review-card" id="review-item-${i}">
+        <h3 style="font-size:14px;margin-bottom:6px;">${s.representative || s['姓名']} (${s.country_seat_id || '-'}) — 当前得分: ${score}</h3>
+        ${narrativeHtml}
+        ${s.per_question_scores ? `<p style="font-size:12px;color:var(--text-muted);">分题得分: ${Object.entries(s.per_question_scores).map(([qid,sc]) => `${qid}: ${sc}`).join(' | ')}</p>` : ''}
+        <ul class="flag-list">${(s.flags_for_review || []).map(f => `<li>🚩 ${escapeHtml(f)}</li>`).join('')}</ul>
+        ${s.hallucination_details ? `<p style="color:var(--danger);font-size:12px;">证据问题: ${s.hallucination_details.join('; ')}</p>` : ''}
+        ${detailHtml}
+        <div style="display:flex;gap:8px;margin-top:10px;align-items:center;">
+          <label style="font-size:12px;">调整分数:</label>
+          <input type="number" id="adj-score-${i}" value="${score}" min="0" max="100" step="0.5" style="width:80px;padding:6px 8px;border:1.5px solid var(--border);border-radius:6px;font-size:13px;">
+          <button class="btn btn-success btn-sm" onclick="reviewVerdict(${i},'SCORE_ADJUSTED')">确认此分数</button>
+          <span id="review-status-${i}" style="font-size:12px;color:var(--text-muted);">⏳</span>
+        </div>
+        ${s.exam_full_text ? `<details style="margin-top:8px;"><summary style="font-size:12px;cursor:pointer;">查看学生答卷原文</summary>
+          <pre style="font-size:11px;background:var(--bg);padding:10px;border-radius:6px;white-space:pre-wrap;max-height:200px;overflow-y:auto;">${escapeHtml(s.exam_full_text)}</pre></details>` : ''}
+      </div>`;
+    }).join('')}
+    </div>
+    <div style="margin-top:14px;">
+      <h3 style="font-size:14px;">最终得分表</h3>
+      <div style="overflow-x:auto;">
+        <table><thead><tr><th>代表</th><th>国家</th><th>原始分</th><th>调整后</th><th>状态</th></tr></thead>
+        <tbody>${students.map((s, i) => {
+          const isFlagged = (s.flags_for_review||[]).length > 0;
+          const sc = s.final_score ?? s.total_score ?? 0;
+          return `<tr id="final-row-${i}">
+            <td>${s.representative||'-'}</td><td>${s.country_seat_id||'-'}</td>
+            <td>${sc}</td><td id="final-adjusted-${i}">${sc}</td>
+            <td id="final-status-${i}">${isFlagged ? '⏳' : '✅'}</td></tr>`;
+        }).join('')}</tbody></table>
+      </div>
+    </div>`;
+}
+
+function reviewVerdict(i, verdict) {
+  const statusEl = document.getElementById('review-status-' + i);
+  if (statusEl) { statusEl.textContent = '✅ 已确认'; statusEl.style.color = 'var(--success)'; }
+  if (verdict === 'SCORE_ADJUSTED') {
+    const adj = parseFloat(document.getElementById('adj-score-' + i).value);
+    if (isNaN(adj) || adj < 0 || adj > 100) { toast('分数范围应在 0-100 之间', 'err'); return; }
+    document.getElementById('final-adjusted-' + i).textContent = adj;
+  }
+  document.getElementById('final-status-' + i).textContent = '✅';
+  toast('审核已记录', 'ok');
+}
+
+// ==================== TASK STATUS ====================
+async function fetchTaskStatus(taskId) {
+  try { const res = await fetch('/api/task/' + taskId + '/status'); return res.ok ? await res.json() : null; }
+  catch(e) { return null; }
+}
+
+// ==================== LOGS ====================
+setInterval(() => {
+  updateRightMiniCounts();
+}, 5000);
+
+// ==================== STUDENT PROFILES ====================
+let studentProfiles = [];
+
+function getStudentProfiles() { try { return JSON.parse(localStorage.getItem('mun_student_profiles') || '[]'); } catch(e) { return []; } }
+function saveStudentProfiles(p) { localStorage.setItem('mun_student_profiles', JSON.stringify(p)); }
+
+function renderStudentTable() {
+  const tbody = document.getElementById('student-table-body');
+  if (!studentProfiles.length) {
+    tbody.innerHTML = '<tr id="student-empty-row"><td colspan="9" style="color:var(--text-muted);text-align:center;padding:20px;">暂无代表数据，请手动添加、导入 CSV 或从批阅任务导入</td></tr>';
+  } else {
+    tbody.innerHTML = studentProfiles.map((s, i) => `
+      <tr>
+        <td><input value="${escapeAttr(s.name||'')}" onchange="updateStudentField(${i},'name',this.value)" style="width:90px;"></td>
+        <td><input value="${escapeAttr(s.grade||'')}" onchange="updateStudentField(${i},'grade',this.value)" style="width:70px;" placeholder="高一"></td>
+        <td><select onchange="updateStudentField(${i},'gender',this.value)" style="width:60px;">
+          <option value="">-</option><option value="男" ${s.gender==='男'?'selected':''}>男</option><option value="女" ${s.gender==='女'?'selected':''}>女</option></select></td>
+        <td><input value="${escapeAttr(s.first_choice||'')}" onchange="updateStudentField(${i},'first_choice',this.value)" style="width:100px;"></td>
+        <td><input value="${escapeAttr(s.second_choice||'')}" onchange="updateStudentField(${i},'second_choice',this.value)" style="width:100px;"></td>
+        <td><input value="${escapeAttr(s.third_choice||'')}" onchange="updateStudentField(${i},'third_choice',this.value)" style="width:100px;"></td>
+        <td><input value="${escapeAttr(s.bind_partner||'')}" onchange="updateStudentField(${i},'bind_partner',this.value)" style="width:70px;"></td>
+        <td><input type="number" value="${s.score||0}" onchange="updateStudentField(${i},'score',parseFloat(this.value)||0)" style="width:65px;" step="0.5"></td>
+        <td><button class="btn btn-outline btn-sm" style="color:var(--danger);border-color:var(--danger);" onclick="deleteStudentRow(${i})">×</button></td>
+      </tr>`).join('');
+  }
+  document.getElementById('student-count-display').textContent =
+    studentProfiles.length ? `共 ${studentProfiles.length} 名代表` : '';
+  saveStudentProfiles(studentProfiles);
+}
+
+function updateStudentField(i, field, value) {
+  if (i >= 0 && i < studentProfiles.length) studentProfiles[i][field] = value;
+  saveStudentProfiles(studentProfiles); checkPageComplete();
+}
+
+function addStudentRow() {
+  studentProfiles.push({name:'',grade:'',gender:'',first_choice:'',second_choice:'',third_choice:'',bind_partner:'',score:0,score_source:'manual'});
+  renderStudentTable();
+}
+
+function deleteStudentRow(i) { studentProfiles.splice(i, 1); renderStudentTable(); checkPageComplete(); }
+function clearAllStudents() { if (!studentProfiles.length) return; if (!confirm('确定清空全部代表数据？')) return; studentProfiles = []; renderStudentTable(); checkPageComplete(); }
+
+async function importScoresFromTask() {
+  const taskId = document.getElementById('profile-task-select').value;
+  if (!taskId) return;
+  try {
+    const res = await fetch('/api/task/' + taskId + '/status');
+    if (!res.ok) throw new Error('任务加载失败');
+    const task = await res.json();
+    if (!task.grade_result) { toast('该任务无批阅结果', 'err'); return; }
+    const students = task.grade_result.students || [];
+    const scoreMap = {};
+    const perQuestionMap = {};
+    const perQuestionNarrativesMap = {};
+    const perQuestionDetailsMap = {};
+    students.forEach(s => {
+      const name = s['姓名'] || s.representative || '';
+      if (name) {
+        scoreMap[name] = s.final_score || s.total_score || 0;
+        perQuestionMap[name] = s.per_question_scores || {};
+        perQuestionNarrativesMap[name] = s.per_question_narratives || {};
+        perQuestionDetailsMap[name] = s.per_question_details || {};
+      }
+    });
+    const existingNames = new Set(studentProfiles.map(s => s.name));
+    students.forEach(s => {
+      const name = s['姓名'] || s.representative || '';
+      if (!name || existingNames.has(name)) return;
+      studentProfiles.push({
+        name, grade:'', gender:'',
+        first_choice:s['第一志愿']||'', second_choice:s['第二志愿']||'', third_choice:s['第三志愿']||'',
+        bind_partner:'', score:s.final_score||s.total_score||0, score_source:taskId,
+        per_question_scores: s.per_question_scores || {},
+        per_question_narratives: s.per_question_narratives || {},
+        per_question_details: s.per_question_details || {},
+      });
+    });
+    let updated = 0;
+    for (const s of studentProfiles) {
+      if (scoreMap[s.name] !== undefined) {
+        s.score = scoreMap[s.name]; s.score_source = taskId;
+        s.per_question_scores = perQuestionMap[s.name] || {};
+        s.per_question_narratives = perQuestionNarrativesMap[s.name] || {};
+        s.per_question_details = perQuestionDetailsMap[s.name] || {};
+        updated++;
+      }
+    }
+    renderStudentTable();
+    toast(`已导入: ${updated} 人分数更新，${students.length} 人总计`, 'ok');
+    checkPageComplete();
+  } catch (err) { toast('导入失败: ' + err.message, 'err'); }
+}
+
+function importStudentsCSV() {
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = '.csv,.json';
+  input.onchange = function() {
+    const file = input.files[0]; if (!file) return;
+    const reader = new FileReader();
+
+    reader.onload = function(e) {
+      let text;
+      // Auto-detect encoding: try UTF-8 first, fall back to GBK on garbled chars
+      if (e.target.result instanceof ArrayBuffer) {
+        const buf = new Uint8Array(e.target.result);
+        // Try UTF-8
+        text = new TextDecoder('utf-8', {fatal: false}).decode(buf);
+        // Strip BOM
+        if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+        // Check for garbled GBK-as-UTF-8: if many replacement chars or high-ASCII mojibake
+        const garbledPattern = /[�]{2,}|Ã[\xA0-\xBF]|â[\x99\x98\x9C\x9D]/;
+        if (garbledPattern.test(text)) {
+          try { text = new TextDecoder('gbk').decode(buf); }
+          catch(_) {}
+        }
+      } else {
+        text = e.target.result; // legacy string mode
+        if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+      }
+
+      try {
+        if (file.name.endsWith('.json')) {
+          const data = JSON.parse(text);
+          const arr = Array.isArray(data) ? data : (data.students || data.profiles || []);
+          for (const item of arr) {
+            studentProfiles.push({
+              name: item.name || item['姓名'] || '', grade: item.grade || item['年级'] || '',
+              gender: item.gender || item['性别'] || '', first_choice: item.first_choice || item['第一志愿'] || '',
+              second_choice: item.second_choice || item['第二志愿'] || '', third_choice: item.third_choice || item['第三志愿'] || '',
+              bind_partner: item.bind_partner || item['绑定双代'] || '', score: parseFloat(item.score || item['学测分数'] || 0), score_source: item.score_source || 'import',
+            });
+          }
+        } else {
+          // Parse CSV with quoted-field support and better header matching
+          const rows = parseCSV(text);
+          if (rows.length < 2) { toast('CSV 无数据行', 'err'); return; }
+          const header = rows[0];
+
+          function findCol(names) {
+            // Exact match first
+            for (const n of names) {
+              const idx = header.findIndex(k => k.trim() === n);
+              if (idx >= 0) return idx;
+            }
+            // Fuzzy fallback
+            for (const n of names) {
+              const idx = header.findIndex(k => k.trim().includes(n));
+              if (idx >= 0) return idx;
+            }
+            return -1;
+          }
+
+          const nameIdx = findCol(['姓名', 'name', 'Name', '代表', '学生']);
+          if (nameIdx < 0) { toast('CSV 未找到姓名列，请检查表头', 'err'); return; }
+          const gradeIdx = findCol(['年级', 'grade', 'Grade', '学段', '班级']);
+          const genderIdx = findCol(['性别', 'gender', 'Gender', '男/女', '性別']);
+          const firstIdx = findCol(['第一志愿', 'first_choice', 'FirstChoice', '志愿一', '一志愿']);
+          const secondIdx = findCol(['第二志愿', 'second_choice', 'SecondChoice', '志愿二', '二志愿']);
+          const thirdIdx = findCol(['第三志愿', 'third_choice', 'ThirdChoice', '志愿三', '三志愿']);
+          const bindIdx = findCol(['绑定双代', 'bind_partner', 'BindPartner', '双代绑定', '双代表', '绑定']);
+          const scoreIdx = findCol(['学测分数', 'score', 'Score', '分数', '得分']);
+
+          for (let i = 1; i < rows.length; i++) {
+            const cols = rows[i];
+            if (!cols[nameIdx] || !cols[nameIdx].trim()) continue;
+            studentProfiles.push({
+              name: (cols[nameIdx] || '').trim(),
+              grade: gradeIdx >= 0 ? (cols[gradeIdx] || '').trim() : '',
+              gender: genderIdx >= 0 ? (cols[genderIdx] || '').trim() : '',
+              first_choice: firstIdx >= 0 ? (cols[firstIdx] || '').trim() : '',
+              second_choice: secondIdx >= 0 ? (cols[secondIdx] || '').trim() : '',
+              third_choice: thirdIdx >= 0 ? (cols[thirdIdx] || '').trim() : '',
+              bind_partner: bindIdx >= 0 ? (cols[bindIdx] || '').trim() : '',
+              score: scoreIdx >= 0 ? (parseFloat(cols[scoreIdx]) || 0) : 0,
+              score_source: 'csv_import',
+            });
+          }
+        }
+        renderStudentTable(); toast(`导入 ${studentProfiles.filter(s => s.score_source === 'csv_import').length} 条代表记录`, 'ok'); checkPageComplete();
+      } catch (err) { toast('文件解析失败: ' + err.message, 'err'); }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+  input.click();
+}
+
+function parseCSV(text) {
+  // Parse CSV with quoted-field support
+  const rows = [];
+  let row = [];
+  let col = '';
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (i + 1 < text.length && text[i + 1] === '"') { col += '"'; i++; }
+        else inQuotes = false;
+      } else col += ch;
+    } else {
+      if (ch === '"') inQuotes = true;
+      else if (ch === ',') { row.push(col); col = ''; }
+      else if (ch === '\n' || (ch === '\r' && text[i + 1] === '\n')) {
+        row.push(col); col = '';
+        if (row.length > 0) { rows.push(row); row = []; }
+        if (ch === '\r') i++;
+      } else if (ch === '\r') {
+        row.push(col); col = '';
+        if (row.length > 0) { rows.push(row); row = []; }
+      } else col += ch;
+    }
+  }
+  if (col) row.push(col);
+  if (row.length > 0) rows.push(row);
+  return rows;
+}
+
+function exportStudentProfiles() {
+  if (!studentProfiles.length) { toast('暂无数据', 'err'); return; }
+  const blob = new Blob([JSON.stringify(studentProfiles, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'student_profiles.json'; a.click();
+}
+
+// ==================== SEAT ALLOCATION ====================
+let compiledSpecialRules = [];
+
+function refreshAllocFromPrevPages() {
+  // Load seats from seatsData
+  if (Object.keys(seatsData).length) {
+    document.getElementById('alloc-seats-json').value = JSON.stringify(seatsData, null, 2);
+    renderAllocSeatsTable();
+  }
+  // Load students from profiles
+  if (studentProfiles.length) {
+    document.getElementById('alloc-students-json').value = JSON.stringify(studentProfiles, null, 2);
+    renderAllocStudentsTable();
+  }
+}
+
+function renderAllocSeatsTable() {
+  const tbody = document.getElementById('alloc-seats-tbody');
+  const entries = Object.entries(seatsData);
+  if (!entries.length) {
+    try {
+      const json = JSON.parse(document.getElementById('alloc-seats-json').value || '{}');
+      Object.entries(json).forEach(([k,v]) => { seatsData[k] = v; });
+    } catch(e) {}
+  }
+  const data = Object.entries(seatsData);
+  if (!data.length) { tbody.innerHTML = '<tr><td colspan="3" style="color:var(--text-muted);text-align:center;">暂无席位</td></tr>'; return; }
+  tbody.innerHTML = data.map(([name, count]) => `
+    <tr>
+      <td><input value="${escapeAttr(name)}" onchange="updateAllocSeat('${escapeAttr(name)}','name',this.value)" style="width:140px;"></td>
+      <td><input type="number" value="${count}" min="1" max="20" onchange="updateAllocSeat('${escapeAttr(name)}','count',parseInt(this.value)||1)" style="width:70px;"></td>
+      <td><button class="btn btn-outline btn-sm" style="color:var(--danger);border-color:var(--danger);" onclick="deleteAllocSeat('${escapeAttr(name)}')">×</button></td>
+    </tr>`).join('');
+}
+
+function updateAllocSeat(oldName, field, value) {
+  if (field === 'name') {
+    const count = seatsData[oldName] || 1;
+    delete seatsData[oldName];
+    seatsData[value] = count;
+  } else {
+    seatsData[oldName] = Math.max(1, value);
+  }
+  document.getElementById('alloc-seats-json').value = JSON.stringify(seatsData, null, 2);
+  renderAllocSeatsTable();
+}
+
+function deleteAllocSeat(name) { delete seatsData[name]; document.getElementById('alloc-seats-json').value = JSON.stringify(seatsData, null, 2); renderAllocSeatsTable(); }
+
+function addAllocSeatRow() {
+  const name = prompt('席位名称：', ''); if (!name || !name.trim()) return;
+  const n = normalizeCountryName(name);
+  if (n in seatsData) { toast(`"${n}" 已存在`, 'err'); return; }
+  seatsData[n] = 2;
+  document.getElementById('alloc-seats-json').value = JSON.stringify(seatsData, null, 2);
+  renderAllocSeatsTable();
+}
+
+function importAllocSeatsJSON() {
+  try {
+    const data = JSON.parse(document.getElementById('alloc-seats-json').value || '{}');
+    seatsData = {};
+    for (const [k, v] of Object.entries(data)) seatsData[k] = Math.max(1, Math.round(v));
+    renderAllocSeatsTable();
+    toast(`导入 ${Object.keys(seatsData).length} 个席位`, 'ok');
+  } catch(e) { toast('JSON 解析失败', 'err'); }
+}
+
+function renderAllocStudentsTable() {
+  const tbody = document.getElementById('alloc-students-tbody');
+  if (!studentProfiles.length) {
+    try {
+      const arr = JSON.parse(document.getElementById('alloc-students-json').value || '[]');
+      if (Array.isArray(arr) && arr.length) { studentProfiles = arr; saveStudentProfiles(studentProfiles); }
+    } catch(e) {}
+  }
+  if (!studentProfiles.length) { tbody.innerHTML = '<tr><td colspan="7" style="color:var(--text-muted);text-align:center;">暂无代表数据</td></tr>'; return; }
+  // Collect all question IDs from per_question_scores
+  const allQids = new Set();
+  studentProfiles.forEach(s => {
+    const qs = s.per_question_scores || {};
+    Object.keys(qs).forEach(k => allQids.add(k));
+  });
+  const qidList = Array.from(allQids).sort();
+  tbody.innerHTML = studentProfiles.map((s, idx) => {
+    const pq = s.per_question_scores || {};
+    const qBadges = qidList.map(qid => {
+      const sc = pq[qid];
+      return sc !== undefined ? `<span style="font-size:11px;color:var(--primary);">${qid}: ${sc}</span>` : '';
+    }).filter(Boolean).join(' ');
+    return `<tr>
+      <td>${escapeHtml(s.name||'')}</td><td>${escapeHtml(s.grade||'')}</td>
+      <td>${escapeHtml(s.gender||'')}</td>
+      <td><span class="score-clickable" onclick="showScoreDrilldown(${idx})" title="点击查看批阅详情">${s.score||0}</span> ${qBadges ? '<br><small>' + qBadges + '</small>' : ''}</td>
+      <td>${escapeHtml(s.first_choice||'')}</td><td>${escapeHtml(s.bind_partner||'')}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="showScoreDrilldown(${idx})" title="批阅详情">📋</button></td>
+    </tr>`;
+  }).join('');
+  // Update header colspan
+  const thead = document.querySelector('#alloc-students-table thead tr');
+  if (thead) { thead.innerHTML = '<th>姓名</th><th>年级</th><th>性别</th><th>学测分数</th><th>第一志愿</th><th>绑定</th><th>详情</th>'; }
+}
+
+function importAllocStudentsJSON() {
+  try {
+    const data = JSON.parse(document.getElementById('alloc-students-json').value || '[]');
+    if (!Array.isArray(data)) throw new Error();
+    studentProfiles = data;
+    saveStudentProfiles(studentProfiles);
+    renderAllocStudentsTable();
+    toast(`导入 ${studentProfiles.length} 名代表`, 'ok');
+  } catch(e) { toast('JSON 解析失败', 'err'); }
+}
+
+// ==================== SCORE DRILLDOWN ====================
+function showScoreDrilldown(idx) {
+  const s = studentProfiles[idx];
+  if (!s) return;
+  document.getElementById('sdp-title').textContent = `批阅详情 — ${s.name || '未知'}`;
+  const body = document.getElementById('sdp-body');
+  const pqScores = s.per_question_scores || {};
+  const pqNarratives = s.per_question_narratives || {};
+  const pqDetails = s.per_question_details || {};
+
+  let html = '';
+  if (Object.keys(pqScores).length) {
+    html += `<div style="margin-bottom:14px;padding:10px 14px;background:var(--primary-light);border-radius:8px;">
+      <span style="font-weight:700;">加权总分: ${s.score || 0}</span>
+      <span style="color:var(--text-muted);margin-left:12px;font-size:12px;">公式: Σ(单题得分 × 满分权重) / Σ(满分权重)</span>
+    </div>`;
+
+    for (const [qid, qscore] of Object.entries(pqScores)) {
+      const narrative = pqNarratives[qid] || '';
+      const detail = pqDetails[qid] || {};
+      const pes = detail.point_evaluations || [];
+      const ds = detail.discourse_score || {};
+      const sb = detail.score_breakdown || {};
+
+      let peHtml = '';
+      if (pes.length) {
+        peHtml = `<table style="font-size:11px;margin-top:8px;width:100%;"><thead><tr>
+          <th>得分点</th><th>命中</th><th>推理</th><th>证据</th></tr></thead><tbody>` +
+          pes.map(p => `<tr>
+            <td><strong>${escapeHtml(p.point_id || '?')}</strong></td>
+            <td>${p.is_hit ? '<span class="badge badge-ok">✓</span>' : '<span class="badge badge-err">✗</span>'}</td>
+            <td style="font-size:10px;max-width:180px;">${escapeHtml((p.reasoning || '').slice(0, 100))}</td>
+            <td>${p.evidence_quote ? `<span style="font-size:10px;">${escapeHtml(p.evidence_quote.slice(0, 60))}...</span><br>` : ''}${p.quote_verified ? '<span style="color:var(--success);font-size:10px;">✓ 已验证</span>' : '<span style="color:var(--danger);font-size:10px;">✗ 未通过</span>'}</td>
+          </tr>`).join('') + `</tbody></table>`;
+      }
+
+      let dsHtml = '';
+      if (ds && ds.score !== undefined) {
+        dsHtml = `<div style="margin-top:6px;font-size:12px;">
+          <strong>论述水平:</strong> ${ds.score}/100 — ${escapeHtml(ds.comments || '')}</div>`;
+      }
+
+      let sbHtml = '';
+      if (sb && sb.point_total !== undefined) {
+        sbHtml = `<div style="margin-top:4px;font-size:11px;color:var(--text-muted);">
+          得分点 ${sb.point_total}/${sb.max_point_total} (${sb.hit_count}/${sb.total_points} 命中) + 论述加权 ${sb.discourse_contribution} (权重 ${sb.discourse_weight}) = ${sb.final_score || qscore}</div>`;
+      }
+
+      html += `<div class="sdp-qblock">
+        <h4>${qid} — 得分: ${qscore}</h4>
+        ${narrative ? `<div class="sdp-narrative">${escapeHtml(narrative)}</div>` : ''}
+        ${peHtml}
+        ${dsHtml}
+        ${sbHtml}
+        ${detail.evidence_hallucination ? `<p style="color:var(--danger);font-size:12px;">⚠ 证据幻觉: ${(detail.hallucination_details || []).join('; ')}</p>` : ''}
+      ${detail.annotated_text ? `<details style="margin-top:6px;"><summary style="font-size:12px;cursor:pointer;">📖 答卷高亮标注（命中得分点）</summary>
+          <div style="font-size:12px;background:var(--bg);padding:12px;border-radius:6px;white-space:pre-wrap;max-height:300px;overflow-y:auto;line-height:1.8;margin-top:4px;">${detail.annotated_text}</div></details>` : ''}
+      </div>`;
+    }
+  } else {
+    const score = s.score || s.final_score || s.total_score || 0;
+    html += `<div style="margin-bottom:14px;padding:10px 14px;background:var(--primary-light);border-radius:8px;">
+      <span style="font-weight:700;">得分: ${score}</span>
+    </div>
+    <div class="sdp-qblock">
+      <p style="color:var(--text-muted);font-size:13px;">单题模式 — 无分题明细。请在「试卷导入」页面编译多道题的 Rubric 后重新提交批阅任务以获取分题批阅详情。</p>
+    </div>`;
+  }
+
+  body.innerHTML = html;
+  document.getElementById('score-drilldown-overlay').classList.add('show');
+}
+
+function closeScoreDrilldown(e) {
+  if (e && e.target !== document.getElementById('score-drilldown-overlay')) return;
+  document.getElementById('score-drilldown-overlay').classList.remove('show');
+}
+
+async function compileSpecialRules() {
+  const raw = document.getElementById('special-rules-raw').value.trim();
+  if (!raw) { toast('请输入特殊规则', 'err'); return; }
+  const statusEl = document.getElementById('special-rules-status');
+  statusEl.textContent = '编译中...';
+  try {
+    await withRetry('分配-编译特殊规则', '重新编译', async () => {
+      const res = await fetch('/api/compile_special_rules', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ natural_language: raw }),
+      });
+      if (!res.ok) throw new Error((await res.json()).detail || '编译失败');
+      const data = await res.json();
+      compiledSpecialRules = data.rules || [];
+      document.getElementById('special-rules-compiled').style.display = 'block';
+      document.getElementById('special-rules-compiled').value = JSON.stringify(compiledSpecialRules, null, 2);
+      statusEl.textContent = `编译成功: ${compiledSpecialRules.length} 条规则`;
+      toast(`特殊规则编译完成: ${compiledSpecialRules.length} 条`, 'ok');
+    });
+  } catch (err) {
+    statusEl.innerHTML = `编译失败 — <span class="retry-indicator" onclick="compileSpecialRules()">点击重试</span>`;
+    toast(err.message, 'err');
+  }
+}
+
+async function runAllocation() {
+  const seatsRaw = document.getElementById('alloc-seats-json').value.trim();
+  const studentsRaw = document.getElementById('alloc-students-json').value.trim();
+  const manualRaw = document.getElementById('manual-overrides').value.trim();
+
+  if (!studentsRaw) { toast('请填入代表数据', 'err'); return; }
+  if (!seatsRaw) { toast('请填入席位配置', 'err'); return; }
+
+  let students, seats, manualOverrides = {};
+  try { students = JSON.parse(studentsRaw); if (!Array.isArray(students)) throw new Error(); } catch(e) { toast('代表数据 JSON 格式错误', 'err'); return; }
+  try { seats = JSON.parse(seatsRaw); } catch(e) { toast('席位配置 JSON 格式错误', 'err'); return; }
+  try { if (manualRaw) manualOverrides = JSON.parse(manualRaw); } catch(e) {}
+
+  const rules = {
+    rule1_binding_priority: document.getElementById('rule-binding').checked,
+    rule2_score_priority: document.getElementById('rule-score').checked,
+    rule3_random_grouping: document.getElementById('rule-random').checked,
+    special_rules: compiledSpecialRules,
+    special_rules_raw: document.getElementById('special-rules-raw').value.trim(),
+  };
+
+  const btn = document.getElementById('btn-allocate');
+  const statusEl = document.getElementById('alloc-status');
+  btn.disabled = true; btn.textContent = '分配中...';
+  statusEl.textContent = '正在执行分配算法...';
+
+  try {
+    await withRetry('席位分配', '重新分配', async () => {
+      const res = await fetch('/api/allocate_seats_v3', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ students, seats_config:seats, rules, manual_overrides:manualOverrides }),
+      });
+      if (!res.ok) throw new Error((await res.json()).detail || '分配失败');
+      const data = await res.json();
+      renderAllocationResults(data.data);
+      statusEl.textContent = '分配完成';
+      toast('席位分配完成', 'ok');
+      checkPageComplete();
+    });
+  } catch (err) {
+    statusEl.innerHTML = `分配失败 — <span class="retry-indicator" onclick="runAllocation()">点击重试</span>`;
+    toast(err.message, 'err');
+  } finally { btn.disabled = false; btn.textContent = '执行席位分配'; }
+}
+
+function renderAllocationResults(result) {
+  document.getElementById('allocation-result-area').style.display = 'block';
+  document.getElementById('alloc-log').textContent = (result.allocation_log || []).join('\n') || '无日志';
+
+  const delegates = result.delegate_results || [];
+  // Detect per-question scores
+  const qScores = new Set();
+  delegates.forEach(d => {
+    const pq = d['分题得分'] || d.per_question_scores || {};
+    Object.keys(pq).forEach(k => qScores.add(k));
+  });
+  const qidList = Array.from(qScores).sort();
+
+  const tbody = document.querySelector('#alloc-result-table tbody');
+  const qHeaders = qidList.map(qid => `<th>${qid}得分</th>`).join('');
+  const thead = document.querySelector('#alloc-result-table thead tr');
+  if (thead) { thead.innerHTML = '<th>代表</th><th>年级</th><th>性别</th><th>总分</th>' + qHeaders + '<th>第一志愿</th><th>第二志愿</th><th>第三志愿</th><th>绑定</th><th>分配席位</th>'; }
+
+  tbody.innerHTML = delegates.map(d => {
+    const seat = d['实际分配席位'] || '-';
+    const cls = seat === '未分配/掉档' ? 'style="color:var(--danger);font-weight:600;"' : 'style="font-weight:600;color:var(--success);"';
+    const pq = d['分题得分'] || d.per_question_scores || {};
+    const qCells = qidList.map(qid => `<td>${pq[qid] !== undefined ? pq[qid] : '-'}</td>`).join('');
+    return `<tr>
+      <td>${d['姓名']||'-'}</td><td>${d['年级']||'-'}</td><td>${d['性别']||'-'}</td>
+      <td>${d['学测分数']||'-'}</td>${qCells}<td>${d['第一志愿']||'-'}</td><td>${d['第二志愿']||'-'}</td>
+      <td>${d['第三志愿']||'-'}</td><td>${d['绑定双代']||'-'}</td>
+      <td ${cls}>${seat}</td></tr>`;
+  }).join('');
+
+  const issues = result.human_review_required || [];
+  const bindingIssues = result.binding_issues || [];
+  const allIssues = [...bindingIssues.map(i => ({...i, source:'binding'})), ...issues];
+  const issuesCard = document.getElementById('alloc-issues-card');
+  const issuesDiv = document.getElementById('alloc-issues');
+  if (allIssues.length) {
+    issuesCard.style.display = '';
+    issuesDiv.innerHTML = allIssues.map(iss => `
+      <div class="review-card">
+        <strong>${iss.issue_type || iss.type || '人为审核'}</strong>
+        <p>${iss.description || JSON.stringify(iss)}</p>
+        ${iss.delegates ? `<p>涉及代表: ${Array.isArray(iss.delegates) ? iss.delegates.join(', ') : iss.delegates}</p>` : ''}
+        <span style="font-size:12px;color:var(--warn);">状态: ${iss.resolution || '待审核'}</span>
+      </div>`).join('');
+  } else { issuesCard.style.display = 'none'; }
+
+  window._lastAllocResult = result;
+  document.getElementById('allocation-result-area').scrollIntoView({behavior:'smooth'});
+}
+
+function exportAllocCSV() {
+  const result = window._lastAllocResult; if (!result?.delegate_results) { toast('暂无结果', 'err'); return; }
+  const rows = [['姓名','年级','性别','学测分数','第一志愿','第二志愿','第三志愿','绑定双代','实际分配席位'].join(',')];
+  for (const d of result.delegate_results) {
+    rows.push([d['姓名']||'', d['年级']||'', d['性别']||'', d['学测分数']||'', d['第一志愿']||'', d['第二志愿']||'', d['第三志愿']||'', d['绑定双代']||'', d['实际分配席位']||''].join(','));
+  }
+  const blob = new Blob(['﻿' + rows.join('\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'seat_allocation.csv'; a.click();
+}
+
+function exportAllocJSON() {
+  const result = window._lastAllocResult; if (!result) { toast('暂无结果', 'err'); return; }
+  const blob = new Blob([JSON.stringify(result, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'seat_allocation.json'; a.click();
+}
+
+// ==================== TASK LIST (for overlay) ====================
+function refreshProfileTaskSelect() {
+  const sel = document.getElementById('profile-task-select');
+  if (!sel) return;
+  const tasks = getTasks().filter(t => t.status === 'completed');
+  sel.innerHTML = '<option value="">-- 选择已完成任务 --</option>' +
+    tasks.map(t => `<option value="${t.id}">${t.time} — ${t.id.slice(0,8)}...</option>`).join('');
+}
+
+// ==================== INIT ====================
+window.addEventListener('load', () => {
+  studentProfiles = getStudentProfiles();
+  renderSeatsGrid(); renderStudentTable();
+  updateRightMiniCounts();
+  // Populate alloc if data exists
+  if (Object.keys(seatsData).length) document.getElementById('alloc-seats-json').value = JSON.stringify(seatsData, null, 2);
+  if (studentProfiles.length) document.getElementById('alloc-students-json').value = JSON.stringify(studentProfiles, null, 2);
+  refreshProfileTaskSelect();
+});
+</script>
+</body>
+</html>

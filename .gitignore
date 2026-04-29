@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Virtual Environment
+venv/
+env/
+.venv/
+
+# Outputs & Data (不提交生成结果与大型文件)
+outputs/
+data/inputs/
+data/backgrounds/*.pdf
+data/samples/*.docx
+
+# Secrets
+.env
+*.key
+
+# OS
+.DS_Store
+Thumbs.db
+logs/

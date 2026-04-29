@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---- Annotated text rendering (v-html output from backend) ---- */
+
+.marked-answer mark.hit-point {
+  background-color: #fef08a;
+  cursor: help;
+  border-bottom: 2px dashed #ca8a04;
+  padding: 0 3px;
+  border-radius: 2px;
+  position: relative;
+}
+
+.marked-answer mark.hit-point:hover::after {
+  content: attr(title);
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  background: #1e293b;
+  color: #f8fafc;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 400;
+  white-space: nowrap;
+  z-index: 100;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+
+.marked-answer {
+  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  line-height: 1.85;
+  color: #1e293b;
+  max-width: 860px;
+}
